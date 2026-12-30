@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>シマヘビ • Elaphe quadrivirgata</title>
+<style>
+:root{color-scheme:light;--ink:#1d302c;--muted:#5f6862;--base:#efeee9;--lit:#fffefa;--card:#ffffffe8;--line:#35443924;--accent:#315849;--bink:#fff;--pad:clamp(19px,3.2vw,56px);font:14px/1.35 "Yu Gothic UI","Hiragino Kaku Gothic ProN",Meiryo,system-ui,sans-serif}
+body.night{color-scheme:dark;--ink:#eeeae0;--muted:#bdc9c3;--base:#121d1c;--lit:#36403e;--card:#21312ef2;--line:#f3faf826;--accent:#bed4b9;--bink:#15251f}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;user-select:none;color:var(--ink);background:radial-gradient(ellipse at 48% 48%,var(--lit),var(--base) 77%);width:100vw;height:100dvh}
+canvas{display:block;touch-action:none;cursor:grab;width:100vw;height:100dvh}canvas:active{cursor:grabbing}header,.tools,footer{position:absolute;z-index:2}
+header{left:var(--pad);top:clamp(22px,4.3vh,60px);pointer-events:none}
+h1{font:650 clamp(19px,1.75vw,30px)/1.28 "Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;letter-spacing:.07em;margin:0}
+i{font:italic clamp(15px,1.26vw,20px)/1.4 Georgia,"Times New Roman",serif;display:block;color:var(--muted);letter-spacing:.025em;margin-top:6px}
+.tools,nav,.zoom{display:flex;gap:5px;align-items:center}
+.tools{right:var(--pad);top:clamp(20px,4.3vh,60px);gap:9px}
+button{color:inherit;cursor:pointer;display:grid;place-items:center;background:none;font:600 13px/1.2 system-ui,sans-serif;border:0;border-radius:32px;min-width:36px;height:36px;transition:background .17s,color .17s;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid #a98040;outline-offset:3px}
+.tools button,nav,.zoom{background:var(--card);box-shadow:0 2px 8px #0c261507,0 7px 22px #0c261506;border:1px solid var(--line)}
+.tools button{width:42px;height:42px}
+button:hover{background:color-mix(in srgb,var(--accent) 13%,var(--card))}
+button[aria-pressed=true]{background:var(--accent);color:var(--bink)}
+svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linejoin:round;stroke-linecap:round}
+nav, .zoom{border-radius:50px;padding:5px;gap:1px}
+nav button{padding:0 17px;white-space:nowrap;font:600 13px "Yu Gothic UI",sans-serif;letter-spacing:.03em}
+footer{bottom:clamp(18px,3.9vh,46px);width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 var(--pad);gap:16px;pointer-events:none}
+nav,.zoom{pointer-events:auto}.zoom{justify-self:end}
+small{color:var(--muted);font-size:12px;line-height:1.75;letter-spacing:.05em}
+#notice{position:absolute;top:49%;width:100%;text-align:center;font-size:14px;letter-spacing:.06em;padding:15px;pointer-events:none}
+[hidden]{display:none!IMPORTANT}
+@media(max-width:940px){footer{display:flex;justify-content:center}small{display:none}}
+@media(max-width:670px){.tools{top:auto;bottom:87px;right:auto;left:var(--pad);gap:4px}.tools button{height:37px;width:37px}.zoom{position:fixed;right:var(--pad);bottom:86px;padding:2px}footer{bottom:22px;padding:0 8px}nav button{padding:0 clamp(8px,2.76vw,16px);font-size:12px}header{top:25px}h1{font-size:20px}i{margin-top:3px}}
+@media(max-height:500px){header{top:12px}header h1{font-size:16px}i{font-size:13px;margin-top:2px}.tools{top:10px;bottom:auto;left:auto;right:16px}.tools button{height:34px;width:34px}footer{bottom:9px}.zoom{display:none}nav{padding:3px}nav button{height:31px;font-size:12px}}
+
+.player{position:absolute;top:clamp(20px,4.3vh,60px);right:calc(var(--pad) + 162px);z-index:3;padding:0 14px 0 4px;display:flex;gap:10px;align-items:center;height:42px;border-radius:28px;border:1px solid var(--line);background:var(--card);box-shadow:0 2px 9px #0c261507}
+#timeline{width:113px;cursor:pointer;height:17px;margin:0;accent-color:var(--accent);touch-action:none}
+#toggle{background:var(--accent);color:var(--bink);border-radius:50%;width:32px;min-width:32px;height:32px}
+#toggle svg{width:16px;height:16px;fill:currentColor;stroke:none}
+#toggle[aria-pressed=true] .start,#toggle[aria-pressed=false] .pause{display:none}
+#seconds{font:500 12px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:36px;text-align:right;color:var(--ink)}
+@media(max-width:850px){.player{top:112px;left:var(--pad);right:auto}#timeline{width:98px}}
+@media(max-width:670px){.player{top:89px;height:38px;padding:0 10px 0 3px}#toggle{width:30px;min-width:30px;height:30px}}
+@media(max-height:565px){.player{top:10px;right:154px;left:auto;height:34px;padding:0 6px 0 2px}#timeline{width:66px}#seconds{display:none}#toggle{width:28px;min-width:28px;height:28px}}
+@media(max-width:550px) and (max-height:565px){.player{left:14px;top:60px;right:auto}}
+
+.actions{display:flex;align-items:center;position:absolute;z-index:2;right:var(--pad);top:calc(clamp(20px,4.3vh,60px) + 51px);background:var(--card);border:1px solid var(--line);box-shadow:0 2px 9px #0c261507;border-radius:32px;padding:4px;gap:1px}
+.actions button{position:relative;white-space:nowrap;padding:0 15px;height:32px;letter-spacing:.03em}
+.actions .current:after{content:"";position:absolute;bottom:3px;height:3px;width:14px;background:var(--accent);border-radius:3px}
+.player{padding-right:8px}
+#rate{font:600 12px system-ui;color:var(--accent);border:0;background:transparent;cursor:pointer;margin:0;padding-left:3px;border-left:1px solid var(--line);height:22px}
+#rate option{color:var(--ink);background:var(--base)}
+#seconds{min-width:41px}
+@media(max-width:940px){.player{left:auto;top:clamp(20px,4.3vh,60px);right:calc(var(--pad) + 162px)}#timeline{width:74px}}
+@media(max-width:760px){.player{top:24px;right:var(--pad)}.tools{left:var(--pad);right:auto;top:auto;bottom:86px}.zoom{position:fixed;right:var(--pad);bottom:86px}.actions{right:var(--pad);top:77px}.actions button{padding:0 11px}header{top:22px}header h1{font-size:18px}}
+@media(max-width:570px){.player{left:var(--pad);right:auto;top:80px;height:36px;padding-left:3px;gap:6px}.actions{left:var(--pad);right:auto;top:122px;height:36px;padding:2px}.actions button{padding:0 11px;font-size:12px;height:29px}.actions .current:after{bottom:1px}#timeline{width:calc(min(38vw,138px))}}
+@media(max-height:565px){.player{right:150px;top:10px;height:34px;left:auto}.tools{top:10px;bottom:auto;left:auto;right:16px}.tools button{height:34px;width:34px}.actions{top:50px;left:auto;right:16px;height:33px;padding:2px}.actions button{font-size:12px;padding:0 9px;height:28px}.actions .current:after{bottom:0}#timeline{width:54px}.zoom{display:none}header{top:10px}header h1{font-size:15px}}
+@media(max-width:580px) and (max-height:565px){.player{left:12px;top:47px;right:auto}.actions{top:86px;left:12px;right:auto}}
+header{max-width:calc(100% - 465px)} header h1,header i{overflow-wrap:anywhere}@media(max-width:760px){header{max-width:calc(100% - 290px)}} @media(max-width:570px){header{max-width:94%}header i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}@media(max-width:780px){nav button{min-width:32px;padding-inline:clamp(5px,1.7vw,12px)}}@media(max-width:375px){nav button{padding-inline:4px;min-width:33px}}
+@media(min-width:761px) and (max-width:981px){header{max-width:calc(100% - 445px)}h1{font-size:17px}i{font-size:14px}}
+@media(max-width:570px){header h1{font-size:18px}header i{font-size:14px;margin-top:3px}}
+#clay{position:fixed;left:var(--pad);top:calc(clamp(22px,4.3vh,60px) + 71px);z-index:3;height:32px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);font:600 12px system-ui,sans-serif}
+#clay svg{width:16px;height:16px}
+#clay[aria-pressed=true]{background:var(--accent)}
+@media(max-width:760px){#clay{top:auto;bottom:91px;left:50%;transform:translateX(-50%);padding:0 9px}}
+@media(max-width:670px){nav button{padding-inline:clamp(3px,1.36vw,8px);min-width:32px}}
+@media(max-width:380px){#clay svg{display:none}#clay{padding:0 6px;min-width:38px}#clay span{font-size:10px}.tools{left:8px}.zoom{right:8px}.tools button,.zoom button{min-width:31px;width:31px}}
+@media(max-height:565px){#clay{top:auto;bottom:10px;left:12px;transform:none}#clay svg{display:none}footer nav{padding-inline:3px}nav button{padding-inline:5px;min-width:31px}}
+@media(max-height:565px) and (max-width:529px){#clay{bottom:54px}}
+body.inspect header,body.inspect small{visibility:hidden}
+@media(min-width:761px) and (min-height:566px){body.inspect #clay{top:clamp(20px,4.3vh,60px)}}
+@media(max-width:980px){nav button{padding-inline:12px}}
+@media(max-width:780px){nav button{padding-inline:8px}}
+@media(max-width:480px){nav button{padding-inline:4px;font-size:11px;min-width:30px}nav{gap:1px;padding:3px}}
+@media(max-width:370px){nav button{padding-inline:3px;font-size:10px;min-width:27px}}
+@media(max-height:565px){nav button{padding-inline:5px}}
+@media(min-width:940px) and (max-width:1030px){nav button{padding-inline:10px}}
+#morphs{display:flex;align-items:center;position:absolute;z-index:3;top:calc(clamp(22px,4.3vh,60px) + 69px);left:var(--pad);gap:1px;background:var(--card);padding:3px;border:1px solid var(--line);box-shadow:0 2px 9px #0c261507;border-radius:35px}
+#morphs button{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;font-size:12px;line-height:1;height:30px;padding-inline:11px}
+#morphs span{display:block;border-radius:50%;width:16px;height:16px;flex-shrink:0;box-shadow:0 0 0 1px rgba(0,0,0,.14),inset 0 0 0 1px #ffffff70}
+#morphs button:first-child span{background:linear-gradient(130deg,#c5aa75 26%,#433223 28% 38%,#b89a61 40% 62%,#443527 64% 74%,#aa8654 76%)}
+#morphs button:last-child span{background:radial-gradient(ellipse at 30% 16%,#777a7d,#272931 39%,#131417 76%)}
+@media(min-width:761px) and (min-height:566px){
+ #clay{left:calc(var(--pad) + 211px);top:calc(clamp(22px,4.3vh,60px) + 72px)}
+ body.inspect #morphs{top:clamp(20px,4.3vh,60px)}
+ body.inspect #clay{top:calc(clamp(20px,4.3vh,60px) + 3px)}
+}
+@media(max-width:760px) and (min-height:566px){#morphs{top:77px}}
+@media(max-width:570px) and (min-height:566px){#morphs{top:25px;right:var(--pad);left:auto}}
+@media(max-width:430px),(max-height:565px){
+ #morphs{padding:2px}#morphs button{height:29px;font-size:11px;padding-inline:8px;gap:5px}#morphs span{width:14px;height:14px}
+}
+@media(max-width:365px){#morphs{right:9px}#morphs button{padding-inline:6px;font-size:10px;gap:3px}header{left:12px}header h1{font-size:16px}header i{font-size:12px}}
+@media(max-height:565px){#morphs{top:50px;left:var(--pad);right:auto}}
+@media(max-height:565px) and (max-width:580px){
+ #morphs{top:10px;left:auto;right:148px} header i{font-size:12px}
+ .player{left:12px;right:auto;top:57px}.actions{left:auto;right:12px;top:57px}
+}
+@media(max-height:565px) and (max-width:470px){
+ #morphs{top:50px;left:12px;right:auto}
+ .player{top:90px}.actions{top:50px}
+ .tools{top:8px;right:12px}
+}
+@media(max-height:565px) and (max-width:360px){.actions button{font-size:11px;padding-inline:6px}#morphs button{font-size:10px;padding-inline:5px}}
+@media(max-height:565px){
+ header{top:8px;max-width:146px}header h1{font-size:15px}header i{font-size:12px;margin-top:1px}
+ .tools{right:12px;left:auto}
+}
+@media(max-height:565px) and (max-width:470px){header{left:12px;top:7px}.actions{right:8px}#morphs{left:8px}}
+@media(max-height:565px) and (max-width:350px){#morphs button{padding-inline:4px}.actions button{padding-inline:4px;min-width:32px}}
+
+/* Keep observation controls usable inside the catalogue frame. */
+@media(max-width:570px){
+ header h1{max-width:95vw;letter-spacing:.02em}
+ .actions{max-width:calc(100vw - 2 * var(--pad,14px));overflow-x:auto;scrollbar-width:thin}
+ .actions button,nav button{flex-shrink:0}
+}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #2d6750;outline-offset:2px}
+</style></head>
+<body><canvas id="view" aria-label="シマヘビの3Dモデル。ドラッグか矢印キーで回転、ホイールで拡大縮小。"></canvas>
+<header><h1>シマヘビ</h1><i>Elaphe quadrivirgata</i></header>
+<section id="morphs" aria-label="体色の選択">
+<button type="button" title="シマヘビの通常型" aria-pressed="false"><span aria-hidden="true"></span>通常型</button>
+<button type="button" title="シマヘビの黒化型" aria-pressed="false"><span aria-hidden="true"></span>カラスヘビ</button>
+</section>
+<section class="player" aria-label="モーション">
+<button id="toggle" aria-label="モーションを一時停止" aria-pressed="true" title="モーションを一時停止"><svg viewBox="0 0 20 20"><path class="pause" d="M4 3h4v14H4z M12 3h4v14h-4z"/><path class="start" d="M5 2.5 17 10 5 17.5z"/></svg></button>
+<input type="range" aria-label="モーションの再生位置（秒）" id="timeline" min="0" max="10" value="0" step="0.01">
+<span id="seconds">0.0 s</span>
+<select id="rate" title="再生速度" aria-label="再生速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option></select></section>
+<section class="actions" aria-label="動きの選択">
+<button data-id="-1" aria-pressed="true">連続</button><button data-id="0">待機</button><button data-id="1">蛇行</button></section>
+<div class="tools">
+<button id="spin" title="自動回転" aria-label="自動回転" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 5.5C4 6.3 1.7 8.7 1.7 12c0 3.8 4.6 6.7 10.3 6.7S22.3 15.8 22.3 12c0-3.3-3.4-6-8.3-6.5M17 2.6 13.5 5.5 17 9"/><path d="m10 9 4.6 3-4.6 3z" fill="currentColor"/></svg></button>
+<button id="night" title="背景切り替え" aria-label="背景切り替え" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor"/></svg></button>
+<button id="full" title="全画面表示" aria-label="全画面表示"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg></button>
+</div>
+<button id="clay" title="鱗の凹凸を単色で確認" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 4L5 8M16 4 4 16M20 8 8 20M20 15 16 20"/></svg><span>単色</span></button>
+<footer>
+<small>ドラッグで回転<br>ホイールで拡大・縮小</small>
+<nav aria-label="視点"><button aria-pressed="true">全身</button><button>接写</button><button>正面</button><button>横</button><button>後ろ</button><button>真上</button><button>腹側</button><button title="胴の鱗を拡大">鱗</button><button title="二股の舌を伸ばした瞬間で止める">舌</button></nav>
+<div class="zoom"><button id="less" aria-label="縮小" title="縮小"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button id="home" aria-label="視点をリセット" title="視点をリセット"><svg viewBox="0 0 24 24"><path d="M3.8 10a8.3 8.3 0 1 1 .5 6.1M3 4.5V10h5.5"/></svg></button><button id="more" aria-label="拡大" title="拡大"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div></footer>
+<div role="status" id="notice">モデルを読み込んでいます…</div>
+<script src="../../read.js"></script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const morphButtons=[...document.querySelectorAll('#morphs button')]
+let morphAmount=0, colourFrame=0
+function chooseMorph(next,instant=false){
+  cancelAnimationFrame(colourFrame)
+  if(!instant)$('clay').setAttribute('aria-pressed','false')
+  morphButtons.forEach((button,j)=>button.setAttribute('aria-pressed',String(j===next)))
+  const name=next?'カラスヘビ':'シマヘビ'
+  document.querySelector('h1').textContent=name
+  document.title=name+' • Elaphe quadrivirgata'
+  $('view').setAttribute('aria-label',name+'の3Dモデル。ドラッグか矢印キーで回転、ホイールで拡大縮小。')
+  if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches||next===morphAmount){
+    morphAmount=next
+    if(!instant)draw()
+    return
+  }
+  const start=morphAmount,time=performance.now(),duration=480
+  function change(now){
+    const t=Math.min(1,Math.max(0,(now-time)/duration))
+    morphAmount=t===1?next:start+(next-start)*t*t*(3.-2.*t)
+    draw()
+    if(t<1)colourFrame=requestAnimationFrame(change)
+  }
+  colourFrame=requestAnimationFrame(change)
+}
+morphButtons.forEach((button,j)=>button.onclick=()=>chooseMorph(j))
+chooseMorph(morphAmount,true)
+const canvas=$('view'), statusEl=$('notice')
+const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,depth:true,powerPreference:'high-performance',premultipliedAlpha:false})
+const vert=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec2 tex;
+layout(location=3) in vec4 tangent;
+layout(location=4) in float ao;
+layout(location=5) in vec4 joint;
+layout(location=6) in vec4 weight;
+uniform mat4 bones[58];
+uniform vec3 focus;
+uniform int mode;
+out vec2 world;
+uniform mat3 rotation;
+uniform vec2 scale,pan;
+uniform vec3 offset;
+uniform float y0;
+out vec3 N,T,P;
+out vec2 uv;
+out float hand,occ,height;
+void main(){
+ mat4 skin=weight.x*bones[int(joint.x)]+weight.y*bones[int(joint.y)]+weight.z*bones[int(joint.z)]+weight.w*bones[int(joint.w)];
+ vec3 point=((skin*vec4(pos,1.)).xyz+offset)*1000.;
+ if(mode!=2)point*=(0.04/1.88);
+ world=point.xz;
+ P=rotation*(point-focus-vec3(0.,y0,0.));
+ N=rotation*transpose(inverse(mat3(skin)))*normal;
+ T=rotation*mat3(skin)*tangent.xyz;
+ hand=tangent.w;
+ uv=tex;occ=ao;height=point.y;
+ float w=1.-P.z/152.;
+ gl_Position=mode==6?vec4(world/62.,point.y/32.-.95,1.):vec4(P.xy*scale+pan*w,-P.z*.0088,w);
+}`
+const frag=`#version 300 es
+precision highp float;
+in vec3 N,T,P;
+in vec2 world;
+uniform float road;
+in vec2 uv;
+in float hand,occ,height;
+out vec4 result;
+uniform sampler2D base,rough,bump,film;
+uniform vec3 pigment;
+uniform vec3 solid;
+uniform vec4 finish;
+uniform float coatWeight;
+uniform sampler2D stripedSkin, stripedIris, stripedFinish;
+uniform float melanism;
+uniform float mono;
+uniform highp int mode;
+uniform float elev;
+float seed(vec2 p){
+    vec3 p3=fract(vec3(mod(p,vec2(1024.)),mod(p.x,1024.))*.1031);
+    p3+=dot(p3,p3.yzx+33.33);
+    return fract((p3.x+p3.y)*p3.z);
+}
+float sediment(vec2 p){
+    vec2 r=floor(p);float a=seed(r);
+    vec2 c=.14+.72*vec2(seed(r+12.3),seed(r+3.47));
+    vec2 k=(fract(p)-c)*vec2(1.37,1.);
+    return (1.-smoothstep(.009,.026+.053*a,length(k)))*smoothstep(.58,.89,a);
+}
+vec3 soft(vec2 p,float l){
+    float r=exp2(l)*.00045;
+    vec2 e=vec2(.881,.475)*r,o=vec2(-.475,.881)*r;
+    return (textureLod(base,p+e,l).xyz+textureLod(base,p-e,l).xyz+textureLod(base,p-o,l).xyz+textureLod(base,p+o,l).xyz)*.25;
+}
+float sat(float x){return clamp(x,0.,1.);}
+float spot(vec3 R,vec3 L,float w){float d=1.-max(0.,dot(R,normalize(L)));return exp(-d/w);}
+float card(vec3 dir,vec3 centre,vec2 size,float roughness){
+ vec3 A=normalize(centre),B=normalize(cross(vec3(0.,1.,0.),A)),C=cross(A,B);
+ vec2 q=abs(vec2(dot(dir,B),dot(dir,C)))-size;
+ float k=max(q.x,q.y);
+ return (1.-smoothstep(-roughness,roughness,k))*smoothstep(.6,.9,dot(dir,A));
+}
+void main(){
+ if(mode==6){
+    result=vec4(exp(-max(0.,height)*vec3(4.1,.53,.069)),1.);return;
+ }
+ if(mode==2){
+    vec2 u=world/124.+.5;
+    vec2 p=world+vec2(0.,road);
+    float sh=.40*soft(u,.67).x+.25*soft(u,2.47).y+.26*soft(u,4.56).z+.33*soft(u,5.66).z;
+    float marks=(sediment(p*.5)*.121+sediment(p*2.)*.067)*smoothstep(.025,.32,sin(elev));
+    float mask=1.-smoothstep(24.,59.,length(P));
+    float alpha=(sh*.603+marks)*smoothstep(.025,.215,sin(elev))*mask;
+    result=vec4(.078,.057,.043,alpha);return;
+ }
+ vec4 albedo=mode>=3?vec4(solid,1.):texture(base,uv);
+ if(melanism<1.){
+    if(mode==0)albedo=mix(texture(stripedSkin,uv),albedo,melanism);
+    if(mode==1)albedo=mix(texture(stripedIris,uv),albedo,melanism);
+    if(mode==3)albedo.rgb=mix(vec3(34.,19.,12.)/255.,albedo.rgb,melanism);
+ }
+ vec3 col=pow(albedo.rgb,vec3(2.2)), n=normalize(N), t=normalize(T);
+ float r=.117,ambient=1.-.995*occ;
+ vec3 water=n;
+ vec2 wet=vec2(0.);
+ if(mode==4){wet=vec2(.54,.13);r=.23;ambient=.83; if(uv.y<.48){wet=vec2(.03,.32);r=.42;ambient=.42-.55*uv.y;}}
+ if(mode==5){r=.36;ambient=.84;}
+ if(mode==3){wet=vec2(.13,.185);r=.333;}
+ if(mode==0){
+    vec3 m=texture(bump,uv).xyz*2.-1.;
+    vec3 offset=t*m.x+hand*cross(n,t)*m.y;
+    water=normalize(n*mix(1.,m.z,finish.z)+offset*finish.z);
+    n=normalize(n*mix(1.,m.z,finish.x)+offset*finish.x);
+    float gloss=texture(rough,uv).g;
+    float filmMap=texture(film,uv).g;
+    if(melanism<1.){
+       float r0=texture(stripedFinish,uv).g;
+       gloss=mix(r0,gloss,melanism);
+       filmMap=mix(r0,filmMap,melanism);
+    }
+    wet=vec2((coatWeight+melanism*.095)*(.61+.39*filmMap),finish.w-melanism*.038);
+    col*=pigment;
+    r=clamp(gloss*finish.y,.23,.602);
+ }
+ vec3 eye=normalize(vec3(0.,0.,152.)-P), R=reflect(-eye,n);
+ vec3 key=normalize(vec3(-.84,.83,.49)), fill=normalize(vec3(.82,.36,.63)), rim=normalize(vec3(.87,.77,-.68));
+ float back=sat(-sin(elev)*3.);
+ float under=mix(.62+.38*smoothstep(-.5,4.,height),1.,back);
+ vec3 light=vec3(.305,.31,.323)+max(dot(n,key),0.)*vec3(.935,.911,.846)+max(dot(n,fill),0.)*vec3(.328,.346,.379)+max(dot(n,rim),0.)*vec3(.47,.51,.57);
+ if(mono>.5){
+   n=normalize(N);
+   vec3 lamp=normalize(vec3(-.93,.57,.38));
+   float a=sat(dot(n,lamp)),b=sat(dot(n,normalize(vec3(.96,.76,-.69))));
+   float refl=pow(sat(dot(reflect(-eye,n),lamp)),29.);
+   float sh=.175+.075*max(0.,n.y)+.885*a+.36*b+.27*refl+.108*sat(n.z);
+   sh*=.49+.51*smoothstep(-.07,.71,dot(eye,n));
+   vec3 gray=vec3(.615,.595,.554)*sh*(.93+.07*under);
+   result=vec4(pow(gray,vec3(.455)),1.);return;
+ }
+ vec3 diff=col*light*(ambient*under);
+ float fr=.041+.63*pow(1.-sat(dot(n,eye)),4.);
+ float glint=0.;
+ if(mode==1){
+    glint=card(R,vec3(-.46,.58,.94),vec2(.203,.255),.085)*5.86+card(R,vec3(.76,.36,.62),vec2(.093,.16),.043)*5.22+.51*smoothstep(-.35,.51,R.y)+.19*spot(R,vec3(-.44,.66,.82),.115);
+ } else {
+    float u=r*r;
+    glint=.045+.105*smoothstep(-.1,.7,R.y)+.084*spot(R,key,.01+u*.46)/(.009+u)+.039*spot(R,fill,.008+u*.34)/(.011+u);
+    glint+=.121*spot(R,rim,.008+u*.47)/(.019+u)+.047*spot(R,vec3(-.8,.59,-.89),.012+u*.24)/(.015+u);
+ }
+ if(mode==0){
+   float side=spot(R,vec3(.58,-.15,.86),.125);
+   float sky=spot(R,vec3(-.26,.89,-.24),.068);
+   diff*=1.+.32*melanism;
+   diff+=melanism*vec3(.006,.0085,.011)*(.26+.62*side+.97*sky)*ambient;
+   glint+=melanism*(.54*card(R,vec3(-.19,.79,.68),vec2(.81,.082),.15)+.13*side+.16*sky);
+   float bounce=.11+.17*max(n.z,0.)+.16*max(n.y,0.);
+   float softbox=card(R,vec3(-.22,.46,.95),vec2(.51,.115),.155);
+   glint+=melanism*(bounce+.55*softbox+.36*spot(R,vec3(.55,-.19,.93),.046))*(.35+.65*sat(dot(n,eye)));
+   fr*=1.-melanism*.72*(1.-smoothstep(.01,.29,dot(n,eye)));
+ }
+ if(mode==1)glint+=melanism*(7.8*card(R,vec3(-.49,.63,.92),vec2(.061,.15),.03)+.17*spot(R,vec3(-.26,.83,.77),.164)+.12*spot(R,vec3(.66,-.95,.13),.18));
+ vec3 shade=diff+vec3(.94,.976,1.)*glint*fr*ambient*under;
+ if(mode==0||mode==3||mode==4){
+    // A continuous surface film bridges the finest pores but follows larger bumps.
+    vec3 wr=reflect(-eye,water);
+    float blur=.054+4.9*wet.g*wet.g+min(.044,.11*length(fwidth(wr)));
+    float f=.037+.65*pow(1.-sat(dot(eye,water)),5.);
+    float shine=.05+.21*smoothstep(.0,.6,wr.y);
+    shine+=card(wr,key,vec2(.3,.128),blur)*7.3;
+    shine+=card(wr,vec3(.76,.33,.52),vec2(.076,.27),blur)*5.7;
+    shine+=card(wr,vec3(-.42,.57,-.73),vec2(.54,.092),blur)*6.7;
+    shine+=card(wr,vec3(.66,.84,-.84),vec2(.4,.08),blur)*6.2;
+    shine+=card(wr,vec3(-.98,.14,.12),vec2(.067,.289),blur)*3.9;
+    shine+=1.13*spot(wr,vec3(.12,.92,.05),.058);
+    if(mode==0)f*=1.-.60*melanism*(1.-smoothstep(.05,.28,dot(eye,water)));
+    float layer=clamp(f*wet.r,0.,.51);
+    shade=shade*(1.-layer)+vec3(.933,.97,1.)*(layer*shine*ambient*under);
+ }
+ shade=shade/(1.+max(0.,max(shade.b,max(shade.r,shade.g))-.57)*.78);
+ result=vec4(pow(shade,vec3(1./2.2)),1.);
+}`
+function compile(type,src){
+ const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh)
+ if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
+ return sh
+}
+const bytes=s=>{if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s)
+ const raw=atob(s),b=new Uint8Array(raw.length);for(let i=0;i<b.length;i++)b[i]=raw.charCodeAt(i);return b}
+const unit=.04/1.88
+const state={air:0,feed:0,strike:0,id:1,local:0,travel:0,focus:[0,0,0],neck:[0,0,0],wide:1,rise:0}
+function preparePlayback(gl,pro,meta,access){
+ const skin=meta.skins[0],boneCount=skin.joints.length
+ const spine=skin.joints.findIndex(j=>meta.nodes[j].name==='Spine.04')
+ const headId=skin.joints.findIndex(j=>meta.nodes[j].name==='Head')
+ const location=gl.getUniformLocation(pro,'bones[0]')
+ const ib=new Float32Array(access(skin.inverseBindMatrices).slice().buffer)
+ const matrices=new Float32Array(16*boneCount)
+ if(!meta.animations?.length){
+  for(let j=0;j<boneCount;j++)for(let d=0;d<4;d++)matrices[j*16+5*d]=1
+  gl.uniformMatrix4fv(location,false,matrices)
+  document.querySelector('.actions').hidden=true
+  document.querySelector('.player').hidden=true
+  return
+ }
+ const keys=['Idle','Slither','Jump','Feed'],clips=[]
+ for(const action of meta.animations){
+    const id=keys.indexOf(action.name)
+    if(id<0)continue
+    const tracks=Array.from({length:boneCount},()=>({}))
+    for(const ch of action.channels){
+       const track=tracks[skin.joints.indexOf(ch.target.node)]
+       track[ch.target.path]=new Float32Array(access(action.samplers[ch.sampler].output).slice().buffer)
+    }
+    const times=new Float32Array(access(action.samplers[0].input).slice().buffer)
+    clips[id]={tracks,duration:times[times.length-1],count:times.length,dist:action.extras.distance_mm*unit}
+ }
+ const clock=$('seconds'),bar=$('timeline'),toggle=$('toggle'),menu=[...document.querySelectorAll('.actions button')]
+ const order=[0,1,2,3].filter(k=>clips[k]),sum=order.reduce((a,k)=>a+clips[k].duration,0)
+ for(const b of menu)b.hidden=+b.dataset.id<0?order.length===1:!clips[+b.dataset.id]
+ let speed=1,choice=-1,total=sum,cursor=0,run=true,last=performance.now(),lastRender=-100,sliding=false,before=true,road=0
+ function apply(){
+    let local=cursor,id=choice,passed=road
+    if(choice<0)for(const k of order){
+        id=k
+        if(local<clips[k].duration||k===order[order.length-1])break
+        local-=clips[k].duration;passed+=clips[k].dist
+    }
+    let {duration,count,tracks}=clips[id]
+    const frame=Math.max(0,Math.min(1,local/duration))*(count-1)
+    const k=Math.min(count-2,Math.floor(frame)),l=frame-k,u=1-l
+    for(let j=0;j<boneCount;j++){
+       const {translation:t,rotation:q,scale:s}=tracks[j]
+       const i=k*4,b=k*3
+       let x=q?u*q[i]+l*q[i+4]:0,y=q?u*q[i+1]+l*q[i+5]:0,z=q?u*q[i+2]+l*q[i+6]:0,w=q?u*q[i+3]+l*q[i+7]:1
+       const d=1/Math.hypot(x,y,z,w);x*=d;y*=d;z*=d;w*=d
+       const sx=s?u*s[b]+l*s[b+3]:1,sy=s?u*s[b+1]+l*s[b+4]:1,sz=s?u*s[b+2]+l*s[b+5]:1
+       const m=matrices,o=j*16
+       m[o]=(1-2*(y*y+z*z))*sx
+       m[o+1]=2*(x*y+w*z)*sx
+       m[o+2]=2*(x*z-w*y)*sx
+       m[o+4]=2*(x*y-w*z)*sy
+       m[o+5]=(1-2*(x*x+z*z))*sy
+       m[o+6]=2*(y*z+w*x)*sy
+       m[o+8]=2*(x*z+w*y)*sz
+       m[o+9]=2*(y*z-w*x)*sz
+       m[o+10]=(1-2*(x*x+y*y))*sz
+       for(let r=0;r<3;r++){
+          m[o+12+r]=u*t[b+r]+l*t[b+3+r]+m[o+r]*ib[o+12]+m[o+r+4]*ib[o+13]+m[o+r+8]*ib[o+14]
+       }
+       m[o+15]=1
+    }
+    // The tracking camera moves along the same path as the root. The ground stays in world space.
+    const smooth=(a,b)=>{let x=Math.min(1,Math.max(0,(local-a)/(b-a)));return x*x*(3-2*x)}
+    let travel=unit*1000*matrices[14]
+    matrices[14]=0
+    const air=id===2?smooth(.13,.49)*(1-smooth(.8,1.36)):0
+    const feed=id===3?smooth(.04,.77)*(1-smooth(1.61,2.23)):0
+    state.id=id;state.local=local;state.travel=travel+passed
+    if(headId>=0 && keys[1]==='Slither'){
+       const o=headId*16, m=matrices, [x,y,z]=headSite
+       state.heading=Math.atan2(m[o+8],m[o+10])
+       for(let r=0;r<3;r++)state.neck[r]=m[o+r]*x+m[o+r+4]*y+m[o+r+8]*z+m[o+r+12]*1000*unit-headSite[r]
+    }
+    if(spine>=0){
+       const o=spine*16, m=matrices, [x,y,z]=site
+       state.turn=Math.atan2(m[o+8],m[o+10])
+       for(let r=0;r<3;r++)state.focus[r]=m[o+r]*x+m[o+r+4]*y+m[o+r+8]*z+m[o+r+12]*1000*unit-site[r]
+    }
+    state.air=air;state.feed=feed
+    state.strike=id===3?smooth(.99,1.21)*(1-smooth(1.29,1.635)):0
+    gl.uniformMatrix4fv(location,false,matrices)
+    bar.value=cursor
+    clock.textContent=cursor.toFixed(1)+' s'
+    for(const btn of menu)btn.classList.toggle('current',choice===-1&&+btn.dataset.id===id)
+ }
+ let raf=0
+ function next(now){
+    if(!run||document.hidden)return
+    if(now-lastRender>=1000/60-1.5){
+        cursor+=Math.min(150,Math.max(0,now-last))*.001*speed
+        if(cursor>=total){
+            cursor%=total;road+=choice<0?order.reduce((d,k)=>d+clips[k].dist,0):clips[choice].dist
+            road%=512
+        }
+        last=now;lastRender=now
+        apply();draw()
+    }
+    raf=requestAnimationFrame(next)
+ }
+ function play(val){
+    run=!!val;cancelAnimationFrame(raf)
+    toggle.setAttribute('aria-pressed',run?'true':'false')
+    toggle.title=run?'モーションを一時停止':'モーションを再生'
+    toggle.setAttribute('aria-label',toggle.title)
+    if(run&&!document.hidden){last=performance.now();raf=requestAnimationFrame(next)}
+ }
+ function choose(val){
+    choice=val;cursor=0;road=0
+    total=val<0?sum:clips[val].duration
+    bar.max=total
+    for(let btn of menu)btn.setAttribute('aria-pressed',+btn.dataset.id===val?'true':'false')
+    apply();draw();play(true)
+ }
+ let original=null
+ inspectTongue=on=>{
+    if(on){
+       if(!original)original={choice,cursor,run,road}
+       choose(0);play(false);cursor=55/60;apply();draw()
+    }else if(original){
+       const keep=original;original=null;choose(keep.choice)
+       cursor=keep.cursor;road=keep.road;play(keep.run);apply();draw()
+    }
+ }
+ for(let btn of menu)btn.onclick=()=>{original=null;choose(+btn.dataset.id)}
+ $('rate').onchange=e=>{speed=+e.target.value}
+ toggle.onclick=()=>{original=null;play(!run)}
+ bar.addEventListener('pointerdown',e=>{before=run;sliding=true;play(false);bar.setPointerCapture(e.pointerId)})
+ bar.addEventListener('lostpointercapture',()=>{if(sliding){sliding=false;play(before)}})
+ bar.addEventListener('input',()=>{original=null;if(!sliding)play(false);cursor=+bar.value;apply();draw()})
+ bar.addEventListener('keydown',e=>e.stopPropagation())
+ document.addEventListener('visibilitychange',()=>play(run))
+ window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!['BUTTON','INPUT','SELECT'].includes(e.target.tagName)){e.preventDefault();original=null;play(!run)}})
+ choose(order.length===1?order[0]:-1)
+}
+async function load(){
+ if(!gl)throw Error('WebGL2')
+ const pro=gl.createProgram()
+ gl.attachShader(pro,compile(gl.VERTEX_SHADER,vert));gl.attachShader(pro,compile(gl.FRAGMENT_SHADER,frag))
+ gl.linkProgram(pro)
+ if(!gl.getProgramParameter(pro,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pro))
+ gl.useProgram(pro)
+ const un=k=>gl.getUniformLocation(pro,k)
+ gl.uniform1i(un('stripedSkin'),4);gl.uniform1i(un('stripedIris'),5);gl.uniform1i(un('stripedFinish'),6)
+ const mixLoc=un('melanism')
+ gl.uniform1i(un('base'),0);gl.uniform1i(un('rough'),1);gl.uniform1i(un('bump'),2);gl.uniform1i(un('film'),3)
+ const {meta,view,access}=await openAnimal(["shima.0.bin"])
+ const ext=gl.getExtension('EXT_texture_filter_anisotropic')
+ const maxEdge=gl.getParameter(gl.MAX_TEXTURE_SIZE)
+ const compact=maxEdge<6144 || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth,innerHeight)<820)
+ async function texture(blob,id){
+   const sizing=compact && [0,1,2,4,6].includes(id)?{resizeWidth:3072,resizeHeight:2048,resizeQuality:'high'}:{}
+   let im=await createImageBitmap(blob,{colorSpaceConversion:'none',...sizing})
+   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t)
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);im.close()
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+   if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+   gl.generateMipmap(gl.TEXTURE_2D);return t
+ }
+ const textures=[]
+ for(let i=0;i<meta.images.length;i++){
+    const im=meta.images[i]
+    textures.push(await texture(new Blob([view(im.bufferView)],{type:im.mimeType}),i))
+ }
+  function buf(target,data){const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW)}
+ function attr(i,n,data,byte=false){
+    buf(gl.ARRAY_BUFFER,data);gl.enableVertexAttribArray(i)
+    gl.vertexAttribPointer(i,n,byte?gl.UNSIGNED_BYTE:gl.FLOAT,byte,0,0)
+ }
+ const parts=[]
+ for(const node of meta.nodes){
+    if(node.mesh===undefined)continue
+    const p=meta.meshes[node.mesh].primitives[0],a=p.attributes,vao=gl.createVertexArray();gl.bindVertexArray(vao)
+    attr(0,3,access(a.POSITION));attr(1,3,access(a.NORMAL));attr(2,2,access(a.TEXCOORD_0));attr(3,4,access(a.TANGENT))
+    const m=meta.materials[p.material],skin=!!m.normalTexture
+    buf(gl.ARRAY_BUFFER,access(a.JOINTS_0));gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,4,gl.UNSIGNED_BYTE,false,0,0)
+    attr(6,4,access(a.WEIGHTS_0))
+    if(a.COLOR_0!==undefined){
+       const shade=access(a.COLOR_0),occlusion=new Uint8Array(shade.length/4)
+       for(let i=0;i<occlusion.length;i++)occlusion[i]=255-shade[i*4]
+       attr(4,1,occlusion,true)
+    }else gl.vertexAttrib1f(4,0.)
+    const ia=meta.accessors[p.indices]
+    buf(gl.ELEMENT_ARRAY_BUFFER,access(p.indices))
+    const color=textures[m.pbrMetallicRoughness.baseColorTexture?.index??0],solid=m.pbrMetallicRoughness.baseColorFactor.slice(0,3).map(x=>x**(1/2.2))
+    parts.push({vao,color,solid,plate:node.name.startsWith('Scales •'),offset:node.translation||[0,0,0],mode:skin?0:p.material===1?1:p.material===4?4:p.material>=5?5:3,count:ia.count,type:ia.componentType})
+ }
+ const skinMat=meta.materials.find(m=>m.normalTexture)
+ gl.uniform4f(un('finish'),skinMat.normalTexture.scale,1.,.7,.28)
+ gl.uniform3fv(un('pigment'),[1.,1.,1.])
+ gl.uniform1f(un('coatWeight'),.125)
+ const solidUniform=un('solid'),mono=un('mono')
+ const sceneMatrix=un('focus'),road=un('road')
+ const shadowSize=1024,shadow=gl.createTexture(),cast=gl.createFramebuffer(),depth=gl.createRenderbuffer()
+ gl.bindTexture(gl.TEXTURE_2D,shadow)
+ gl.texStorage2D(gl.TEXTURE_2D,11,gl.RGBA8,shadowSize,shadowSize)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+ gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,shadowSize,shadowSize)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,cast)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,shadow,0)
+ gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth)
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Ground')
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ const ground=gl.createVertexArray()
+ gl.bindVertexArray(ground)
+ gl.vertexAttrib4f(5,0,0,0,0);gl.vertexAttrib4f(6,1,0,0,0)
+ attr(0,3,new Float32Array([-.078,-.00002,-.078,.078,-.00002,-.078,.078,-.00002,.078,-.078,-.00002,.078]))
+ attr(2,2,new Float32Array([0,0,1,0,1,1,0,1]))
+ buf(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array([0,2,1,0,3,2]))
+ parts.unshift({vao:ground,offset:[0,0,0],color:shadow,mode:2,count:6,type:gl.UNSIGNED_SHORT})
+ gl.bindVertexArray(null)
+ gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE)
+ for(const i of [4,5,6]){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i])}
+ gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,textures[2])
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,textures[2])
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,textures[1])
+ gl.activeTexture(gl.TEXTURE0)
+ const rn=un('rotation'),pn=un('pan'),sc=un('scale'),of=un('offset'),mn=un('mode'),elev=un('elev'),cy=un('y0')
+ calibrate()
+ ready=true
+ statusEl.hidden=true
+ draw=()=>{
+    const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2,2400/Math.max(w,h))
+    if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+       canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);gl.viewport(0,0,canvas.width,canvas.height)
+    }
+    const yaw=a+closeUp*(state.heading||0)+macro*(state.turn||0)
+    const c=Math.cos(yaw),s=Math.sin(yaw),f=Math.cos(b),g=Math.sin(b)
+    gl.uniformMatrix3fv(rn,false,new Float32Array([c,-s*g,s*f,0,f,g,-s,-c*g,c*f]))
+    let ceiling=h<=565?(w<471?126:92):w<571?166:w<761?121:124
+    let base=h<565?63:w<761?147:86
+    const usable=Math.max(103,h-ceiling-base)
+    gl.uniform1f(mixLoc,morphAmount)
+    gl.uniform1f(mono,$('clay').getAttribute('aria-pressed')==='true'?1:0)
+    const gain=unit*1000, air=state.air*(1-macro),feed=state.feed*(1-macro)
+    document.body.classList.toggle('inspect',macro>.39||z>1.22)
+    const near=closeUp, hit=state.strike*(1-macro)
+    const span=Math.max(.22,spanX), high=Math.max(.22,spanY)
+    let k=z*Math.min((w-Math.min(80,.075*w))/span,usable/(high+air*(4.6+near*1.5)+feed*(1.1+near*4.9)-hit*near*4.85))
+    gl.uniform2f(sc,2*k/w,2*k/h)
+    gl.uniform1f(cy,air*(2.51+near*.62)-feed*(1.04+near*3.24)-hit*near*2.8)
+    gl.uniform3fv(sceneMatrix,[target[0]+.328*lip*Math.sin(state.heading||0)+macro*state.focus[0]+near*state.neck[0],target[1]+macro*state.focus[1]+near*state.neck[1],target[2]+.328*lip*Math.cos(state.heading||0)+macro*state.focus[2]+near*state.neck[2]+feed*(.68+near*.8)+hit*near*1.55])
+    gl.uniform1f(road,state.travel)
+    gl.uniform2f(pn,dx,dy+(base-ceiling)/h)
+    gl.uniform1f(elev,b)
+    if(b>.02&&macro<.98){
+       gl.bindTexture(gl.TEXTURE_2D,textures[0]);gl.bindFramebuffer(gl.FRAMEBUFFER,cast)
+       gl.viewport(0,0,shadowSize,shadowSize)
+       gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+       gl.disable(gl.CULL_FACE);gl.uniform1i(mn,6);gl.uniform3f(of,0,0,0)
+       for(const p of parts){
+          if(p.mode===2||p.plate)continue
+          gl.bindVertexArray(p.vao);gl.drawElements(gl.TRIANGLES,p.count,p.type,0)
+       }
+       gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.CULL_FACE)
+       gl.bindTexture(gl.TEXTURE_2D,shadow);gl.generateMipmap(gl.TEXTURE_2D)
+       gl.viewport(0,0,canvas.width,canvas.height)
+    }
+    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    for(const p of parts){
+       if(p.mode===2&&(b<=.02||macro>=.98))continue
+       if(p.mode>=3)gl.uniform3fv(solidUniform,p.solid)
+       if(p.mode!==2)gl.disable(gl.CULL_FACE)
+       gl.uniform1i(mn,p.mode);gl.uniform3fv(of,p.offset)
+       gl.bindVertexArray(p.vao);gl.bindTexture(gl.TEXTURE_2D,p.color)
+       gl.drawElements(gl.TRIANGLES,p.count,p.type,0)
+       if(p.mode!==2)gl.enable(gl.CULL_FACE)
+    }
+ }
+ preparePlayback(gl,pro,meta,access)
+ draw()
+}
+let a=0,b=0,z=1,dx=0,dy=0,spin=false,ready=false,draw=()=>{},anim=0
+let target=[0,6,0],spanX=50,spanY=22,closeUp=0,index=0,macro=0,lip=0
+const headSite=[0.0, 0.8200000000000001, 10.872, 1.2], detailSite=[0.14800000000000002, 0.43200000000000005, 1.0, 1.32], site=detailSite.slice(0,3)
+// Hull of the posed animal throughout both motions. Units match the tracking camera.
+const points=[[-2.611,0.278,0.942],[-2.609,0.198,0.284],[-2.609,0.224,-0.392],[-2.608,0.307,-0.821],[-2.607,0.328,-0.884],[-2.607,0.366,0.236],[-2.605,0.288,-1.583],[-2.605,0.321,-1.312],[-2.602,0.267,2.076],[-2.601,0.182,1.271],[-2.599,0.27,-2.345],[-2.598,0.195,-1.534],[-2.594,0.323,-2.722],[-2.591,0.138,-0.828],[-2.59,0.263,-3.453],[-2.589,0.175,-2.296],[-2.587,0.204,-3.075],[-2.575,0.102,0.722],[-2.572,0.365,-3.211],[-2.57,0.305,-4.238],[-2.569,0.09,0.583],[-2.569,0.154,-4.271],[-2.568,0.253,-4.511],[-2.567,0.305,-4.35],[-2.566,0.094,-2.379],[-2.564,0.095,2.153],[-2.56,0.382,-3.491],[-2.558,0.207,-4.926],[-2.556,0.079,-1.553],[-2.555,0.104,-3.894],[-2.552,0.142,4.298],[-2.551,0.339,-4.645],[-2.549,0.078,2.115],[-2.548,0.198,5.108],[-2.545,0.867,7.473],[-2.545,0.869,7.473],[-2.545,0.87,7.474],[-2.545,0.87,7.476],[-2.545,0.871,7.471],[-2.545,0.872,7.471],[-2.545,0.872,7.474],[-2.545,0.872,7.476],[-2.545,0.873,7.474],[-2.545,0.873,7.476],[-2.545,0.874,7.472],[-2.545,0.875,7.473],[-2.545,0.875,7.474],[-2.545,0.876,7.471],[-2.545,0.877,7.473],[-2.544,0.861,7.472],[-2.544,0.862,7.477],[-2.544,0.863,7.472],[-2.544,0.864,7.473],[-2.544,0.864,7.477],[-2.544,0.866,7.473],[-2.544,0.866,7.477],[-2.544,0.866,7.48],[-2.544,0.867,7.477],[-2.544,0.868,7.48],[-2.544,0.869,7.476],[-2.544,0.869,7.48],[-2.544,0.871,7.479],[-2.544,0.872,7.479],[-2.544,0.874,7.478],[-2.544,0.875,7.476],[-2.544,0.875,7.478],[-2.544,0.876,7.474],[-2.544,0.876,7.476],[-2.544,0.877,7.472],[-2.544,0.877,7.477],[-2.544,0.877,7.478],[-2.544,0.878,7.471],[-2.544,0.878,7.474],[-2.544,0.878,7.475],[-2.544,0.878,7.476],[-2.544,0.878,7.477],[-2.544,0.878,7.478],[-2.544,0.879,7.472],[-2.544,0.879,7.473],[-2.544,0.879,7.474],[-2.544,0.879,7.475],[-2.544,0.879,7.476],[-2.544,0.879,7.479],[-2.544,0.88,7.471],[-2.544,0.88,7.473],[-2.544,0.88,7.474],[-2.544,0.88,7.477],[-2.544,0.881,7.471],[-2.544,0.881,7.472],[-2.544,0.881,7.473],[-2.544,0.881,7.474],[-2.544,0.881,7.475],[-2.544,0.881,7.476],[-2.544,0.881,7.477],[-2.544,0.881,7.478],[-2.544,0.882,7.471],[-2.544,0.882,7.472],[-2.544,0.882,7.474],[-2.544,0.882,7.475],[-2.544,0.883,7.472],[-2.543,0.395,-3.734],[-2.543,0.858,7.477],[-2.543,0.859,7.477],[-2.543,0.861,7.477],[-2.543,0.863,7.481],[-2.543,0.865,7.481],[-2.543,0.881,7.478],[-2.543,0.882,7.477],[-2.543,0.883,7.471],[-2.543,0.883,7.473],[-2.543,0.883,7.474],[-2.543,0.883,7.475],[-2.543,0.883,7.476],[-2.543,0.883,7.477],[-2.543,0.883,7.478],[-2.543,0.884,7.471],[-2.543,0.884,7.473],[-2.543,0.884,7.474],[-2.543,0.884,7.475],[-2.543,0.884,7.476],[-2.543,0.884,7.477],[-2.543,0.884,7.478],[-2.543,0.885,7.472],[-2.543,0.885,7.474],[-2.543,0.885,7.475],[-2.543,0.885,7.476],[-2.543,0.885,7.477],[-2.543,0.886,7.471],[-2.543,0.886,7.473],[-2.543,0.886,7.474],[-2.542,0.854,7.477],[-2.542,0.856,7.477],[-2.542,0.886,7.475],[-2.542,0.886,7.476],[-2.542,0.886,7.477],[-2.542,0.887,7.472],[-2.542,0.887,7.473],[-2.542,0.888,7.471],[-2.542,0.888,7.474],[-2.542,0.888,7.475],[-2.542,0.888,7.477],[-2.542,0.889,7.47],[-2.542,0.889,7.472],[-2.541,0.889,7.474],[-2.541,0.889,7.475],[-2.541,0.889,7.477],[-2.541,0.89,7.472],[-2.541,0.89,7.477],[-2.541,0.891,7.471],[-2.541,0.891,7.474],[-2.541,0.891,7.475],[-2.54,0.892,7.473],[-2.54,0.892,7.475],[-2.54,0.892,7.477],[-2.54,0.893,7.47],[-2.54,0.893,7.473],[-2.54,0.894,7.475],[-2.539,0.894,7.47],[-2.539,0.895,7.469],[-2.539,0.895,7.473],[-2.539,0.895,7.475],[-2.538,0.082,-4.167],[-2.538,0.896,7.469],[-2.538,0.896,7.473],[-2.538,0.896,7.475],[-2.538,0.897,7.472],[-2.537,0.191,-5.659],[-2.537,0.898,7.475],[-2.537,0.899,7.472],[-2.537,0.899,7.475],[-2.536,0.9,7.472],[-2.536,0.9,7.475],[-2.535,0.83,7.478],[-2.535,0.901,7.471],[-2.535,0.902,7.475],[-2.534,0.903,7.471],[-2.534,0.903,7.475],[-2.533,0.118,-5.306],[-2.533,0.186,5.492],[-2.533,0.904,7.471],[-2.533,0.904,7.474],[-2.532,0.047,0.721],[-2.532,0.113,4.776],[-2.532,0.905,7.47],[-2.532,0.906,7.474],[-2.531,0.906,7.47],[-2.531,0.907,7.474],[-2.53,0.047,-0.806],[-2.53,0.047,0.962],[-2.53,0.079,-4.642],[-2.53,0.874,7.581],[-2.53,0.875,7.581],[-2.53,0.877,7.581],[-2.53,0.878,7.582],[-2.53,0.879,7.579],[-2.53,0.88,7.58],[-2.53,0.88,7.582],[-2.53,0.881,7.582],[-2.53,0.882,7.58],[-2.53,0.883,7.581],[-2.53,0.884,7.579],[-2.53,0.884,7.581],[-2.53,0.885,7.58],[-2.53,0.886,7.579],[-2.529,0.867,7.58],[-2.529,0.869,7.58],[-2.529,0.87,7.58],[-2.529,0.872,7.581],[-2.529,0.872,7.585],[-2.529,0.873,7.585],[-2.529,0.875,7.585],[-2.529,0.876,7.584],[-2.529,0.878,7.584],[-2.529,0.88,7.584],[-2.529,0.88,7.587],[-2.529,0.881,7.584],[-2.529,0.881,7.586],[-2.529,0.883,7.582],[-2.529,0.883,7.584],[-2.529,0.883,7.586],[-2.529,0.884,7.582],[-2.529,0.884,7.584],[-2.529,0.884,7.585],[-2.529,0.886,7.581],[-2.529,0.886,7.582],[-2.529,0.886,7.583],[-2.529,0.886,7.584],[-2.529,0.886,7.585],[-2.529,0.887,7.58],[-2.529,0.887,7.582],[-2.529,0.887,7.583],[-2.529,0.887,7.584],[-2.529,0.888,7.579],[-2.529,0.888,7.581],[-2.529,0.888,7.582],[-2.529,0.888,7.583],[-2.529,0.889,7.579],[-2.529,0.889,7.58],[-2.529,0.889,7.581],[-2.529,0.889,7.582],[-2.529,0.889,7.583],[-2.529,0.89,7.579],[-2.529,0.89,7.58],[-2.529,0.89,7.582],[-2.529,0.891,7.579],[-2.529,0.891,7.58],[-2.528,0.046,-1.282],[-2.528,0.864,7.579],[-2.528,0.866,7.579],[-2.528,0.867,7.585],[-2.528,0.869,7.585],[-2.528,0.87,7.585],[-2.528,0.874,7.588],[-2.528,0.876,7.588],[-2.528,0.877,7.587],[-2.528,0.879,7.587],[-2.528,0.88,7.589],[-2.528,0.881,7.589],[-2.528,0.882,7.588],[-2.528,0.884,7.587],[-2.528,0.885,7.586],[-2.528,0.885,7.588],[-2.528,0.886,7.586],[-2.528,0.886,7.587],[-2.528,0.887,7.585],[-2.528,0.887,7.586],[-2.528,0.887,7.588],[-2.528,0.888,7.585],[-2.528,0.888,7.586],[-2.528,0.888,7.587],[-2.528,0.889,7.584],[-2.528,0.889,7.585],[-2.528,0.889,7.586],[-2.528,0.89,7.582],[-2.528,0.89,7.583],[-2.528,0.89,7.585],[-2.528,0.89,7.586],[-2.528,0.891,7.581],[-2.528,0.891,7.582],[-2.528,0.891,7.583],[-2.528,0.891,7.584],[-2.528,0.892,7.579],[-2.528,0.892,7.581],[-2.528,0.893,7.58],[-2.528,0.893,7.582],[-2.528,0.893,7.583],[-2.528,0.894,7.579],[-2.528,0.894,7.581],[-2.528,0.895,7.579],[-2.527,0.046,1.332],[-2.527,0.865,7.585],[-2.527,0.878,7.59],[-2.527,0.881,7.592],[-2.527,0.882,7.591],[-2.527,0.884,7.59],[-2.527,0.885,7.591],[-2.527,0.886,7.589],[-2.527,0.888,7.589],[-2.527,0.888,7.59],[-2.527,0.889,7.587],[-2.527,0.889,7.589],[-2.527,0.89,7.586],[-2.527,0.89,7.588],[-2.527,0.891,7.586],[-2.527,0.891,7.587],[-2.527,0.891,7.589],[-2.527,0.892,7.585],[-2.527,0.892,7.587],[-2.527,0.893,7.584],[-2.527,0.893,7.586],[-2.527,0.894,7.582],[-2.527,0.894,7.583],[-2.527,0.894,7.584],[-2.527,0.894,7.585],[-2.527,0.895,7.581],[-2.527,0.896,7.579],[-2.527,0.896,7.582],[-2.527,0.896,7.583],[-2.527,0.897,7.578],[-2.527,0.897,7.58],[-2.526,0.884,7.592],[-2.526,0.887,7.591],[-2.526,0.889,7.59],[-2.526,0.889,7.592],[-2.526,0.891,7.59],[-2.526,0.892,7.588],[-2.526,0.893,7.588],[-2.526,0.893,7.59],[-2.526,0.894,7.587],[-2.526,0.894,7.589],[-2.526,0.895,7.586],[-2.526,0.895,7.588],[-2.526,0.896,7.584],[-2.526,0.896,7.586],[-2.526,0.897,7.582],[-2.526,0.897,7.583],[-2.526,0.897,7.584],[-2.526,0.898,7.579],[-2.526,0.898,7.581],[-2.526,0.898,7.583],[-2.526,0.899,7.579],[-2.526,0.9,7.578],[-2.525,0.891,7.592],[-2.525,0.893,7.591],[-2.525,0.895,7.59],[-2.525,0.896,7.588],[-2.525,0.898,7.585],[-2.525,0.898,7.587],[-2.525,0.9,7.581],[-2.525,0.9,7.583],[-2.525,0.9,7.585],[-2.525,0.901,7.581],[-2.525,0.902,7.577],[-2.524,0.894,7.592],[-2.524,0.896,7.591],[-2.524,0.897,7.589],[-2.524,0.899,7.587],[-2.524,0.9,7.588],[-2.524,0.901,7.582],[-2.524,0.901,7.585],[-2.524,0.902,7.58],[-2.524,0.903,7.577],[-2.524,0.903,7.582],[-2.524,0.904,7.576],[-2.523,0.896,7.592],[-2.523,0.898,7.59],[-2.523,0.9,7.591],[-2.523,0.901,7.588],[-2.523,0.902,7.585],[-2.523,0.904,7.58],[-2.523,0.904,7.582],[-2.523,0.905,7.575],[-2.523,0.905,7.579],[-2.522,0.901,7.592],[-2.522,0.902,7.589],[-2.522,0.904,7.586],[-2.522,0.905,7.582],[-2.522,0.905,7.586],[-2.522,0.906,7.579],[-2.521,0.225,-6.133],[-2.521,0.762,7.422],[-2.521,0.902,7.593],[-2.521,0.904,7.589],[-2.521,0.906,7.586],[-2.521,0.907,7.582],[-2.521,0.908,7.579],[-2.521,0.908,7.582],[-2.52,0.903,7.593],[-2.52,0.905,7.59],[-2.52,0.908,7.586],[-2.52,0.909,7.578],[-2.52,0.909,7.581],[-2.519,0.117,5.539],[-2.519,0.906,7.59],[-2.519,0.909,7.586],[-2.519,0.91,7.578],[-2.519,0.911,7.581],[-2.519,0.912,7.577],[-2.518,0.074,4.727],[-2.518,0.413,-4.093],[-2.518,0.907,7.591],[-2.518,0.91,7.586],[-2.518,0.912,7.581],[-2.518,0.913,7.577],[-2.517,0.908,7.591],[-2.517,0.911,7.586],[-2.517,0.913,7.581],[-2.517,0.914,7.576],[-2.516,0.062,-4.647],[-2.516,0.909,7.592],[-2.516,0.913,7.587],[-2.516,0.915,7.581],[-2.515,0.259,-6.184],[-2.515,0.911,7.592],[-2.515,0.925,7.465],[-2.514,0.044,-3.419],[-2.514,0.747,7.425],[-2.514,0.912,7.593],[-2.514,0.914,7.587],[-2.514,0.926,7.465],[-2.514,0.926,7.473],[-2.513,0.927,7.473],[-2.51,0.093,5.481],[-2.509,0.043,-3.895],[-2.507,0.345,-5.456],[-2.505,0.157,5.917],[-2.501,0.933,7.57],[-2.5,0.934,7.569],[-2.499,0.934,7.577],[-2.497,0.806,7.668],[-2.497,0.932,7.588],[-2.497,0.933,7.588],[-2.496,0.808,7.673],[-2.496,0.929,7.599],[-2.496,0.941,7.465],[-2.495,0.807,7.678],[-2.494,0.809,7.683],[-2.493,0.392,-4.984],[-2.492,0.783,7.652],[-2.492,0.809,7.688],[-2.492,0.819,7.692],[-2.49,0.063,5.585],[-2.49,0.129,-7.21],[-2.49,0.818,7.697],[-2.489,0.781,7.661],[-2.487,0.203,-7.191],[-2.486,0.021,-0.432],[-2.485,0.28,-6.513],[-2.483,0.02,1.706],[-2.482,0.949,7.567],[-2.481,0.776,7.668],[-2.48,0.058,-6.479],[-2.48,0.067,5.675],[-2.48,0.949,7.464],[-2.479,0.793,7.704],[-2.478,0.021,-2.432],[-2.478,0.037,5.473],[-2.476,0.951,7.574],[-2.475,0.101,5.9],[-2.474,0.02,-3.047],[-2.472,0.78,7.696],[-2.471,0.035,-6.032],[-2.467,0.956,7.564],[-2.465,0.042,-6.807],[-2.464,0.377,-5.718],[-2.464,0.916,7.689],[-2.463,0.917,7.689],[-2.462,0.859,7.762],[-2.462,0.918,7.689],[-2.461,0.093,5.948],[-2.461,0.861,7.764],[-2.461,0.875,7.758],[-2.461,0.876,7.758],[-2.46,0.051,5.711],[-2.46,0.863,7.765],[-2.46,0.865,7.766],[-2.46,0.868,7.765],[-2.46,0.868,7.766],[-2.46,0.87,7.764],[-2.46,0.872,7.763],[-2.46,0.874,7.761],[-2.46,0.92,7.689],[-2.459,0.87,7.765],[-2.459,0.872,7.763],[-2.459,0.921,7.688],[-2.458,0.018,4.32],[-2.457,0.465,-4.183],[-2.457,0.863,7.773],[-2.456,0.05,-7.273],[-2.456,0.154,6.135],[-2.456,0.302,-6.777],[-2.456,0.427,-5.068],[-2.455,0.018,-5.045],[-2.455,0.958,7.486],[-2.454,0.216,-7.632],[-2.454,0.377,-5.816],[-2.454,0.815,7.778],[-2.452,0.168,6.187],[-2.452,0.817,7.783],[-2.451,0.018,4.794],[-2.451,0.831,7.788],[-2.45,0.075,-7.863],[-2.45,0.789,7.76],[-2.45,0.816,7.788],[-2.45,0.827,7.791],[-2.449,0.031,5.629],[-2.447,0.825,7.796],[-2.445,0.818,7.797],[-2.445,0.941,7.677],[-2.444,0.827,7.801],[-2.442,0.784,7.766],[-2.442,0.888,7.772],[-2.442,0.939,7.688],[-2.441,0.94,7.688],[-2.439,0.051,5.808],[-2.439,0.819,7.805],[-2.439,0.965,7.583],[-2.437,0.009,0.313],[-2.436,0.801,7.802],[-2.435,0.093,6.045],[-2.433,0.451,-4.848],[-2.433,0.82,7.813],[-2.432,0.87,7.81],[-2.431,0.008,-2.302],[-2.43,0.02,-7.226],[-2.43,0.822,7.817],[-2.43,0.955,7.665],[-2.429,0.788,7.793],[-2.427,0.008,2.453],[-2.425,0.793,7.806],[-2.425,0.798,7.811],[-2.423,0.958,7.671],[-2.422,0.168,6.282],[-2.422,0.877,7.815],[-2.421,0.855,7.826],[-2.419,0.892,7.804],[-2.418,0.008,-4.297],[-2.418,0.334,-6.712],[-2.415,0.03,5.723],[-2.415,0.963,7.66],[-2.414,0.068,5.961],[-2.412,0.787,7.81],[-2.411,0.781,7.802],[-2.41,0.008,5.067],[-2.406,0.01,5.54],[-2.403,0.009,-7.156],[-2.398,0.007,-6.437],[-2.397,0.019,5.672],[-2.396,0.391,-6.164],[-2.388,0.944,7.74],[-2.385,0.972,7.675],[-2.384,0.445,-5.356],[-2.381,0.01,5.63],[-2.379,0.004,1.06],[-2.379,0.04,-9.826],[-2.377,0.015,-9.404],[-2.376,0.004,-1.317],[-2.376,0.958,7.726],[-2.373,0.004,-3.459],[-2.372,0.006,-7.994],[-2.372,0.093,6.136],[-2.37,0.004,3.674],[-2.368,0.105,-9.843],[-2.368,0.386,-6.399],[-2.367,0.005,-7.563],[-2.366,0.057,-10.185],[-2.366,0.07,-10.14],[-2.365,0.007,-9.005],[-2.364,0.008,-9.35],[-2.364,0.031,5.867],[-2.363,0.004,3.439],[-2.363,0.824,7.888],[-2.362,0.029,-10.185],[-2.362,0.068,6.049],[-2.362,0.834,7.892],[-2.361,0.077,-10.164],[-2.36,0.004,-6.073],[-2.358,0.016,-10.212],[-2.357,0.146,-9.46],[-2.357,0.826,7.895],[-2.356,0.019,5.759],[-2.354,0.167,6.371],[-2.354,0.489,-4.574],[-2.354,0.808,7.892],[-2.353,0.01,-10.168],[-2.349,0.386,-6.484],[-2.349,0.795,7.882],[-2.349,0.827,7.903],[-2.349,0.877,7.9],[-2.346,0.004,-8.949],[-2.346,0.021,-10.491],[-2.346,0.032,-10.527],[-2.346,0.051,-10.549],[-2.346,0.829,7.906],[-2.344,0.005,-9.866],[-2.344,0.006,-10.125],[-2.344,0.014,-10.455],[-2.343,0.13,6.283],[-2.343,0.445,-5.442],[-2.342,0.799,7.894],[-2.342,0.805,7.9],[-2.342,0.829,7.909],[-2.341,0.023,-10.564],[-2.34,0.018,-10.533],[-2.34,0.032,-10.61],[-2.34,0.08,-10.316],[-2.338,0.006,-10.208],[-2.338,0.884,7.903],[-2.337,0.831,7.912],[-2.337,0.899,7.892],[-2.336,0.489,-4.658],[-2.336,0.862,7.914],[-2.335,0.004,-9.819],[-2.335,0.973,7.639],[-2.334,0.01,-10.429],[-2.333,0.008,-10.325],[-2.333,0.014,-10.583],[-2.333,0.018,-10.615],[-2.332,0.005,-10.165],[-2.332,0.964,7.759],[-2.331,0.023,-10.665],[-2.33,0.006,-10.285],[-2.33,0.019,-10.641],[-2.33,0.794,7.897],[-2.329,0.028,-10.688],[-2.329,0.109,-10.083],[-2.329,0.788,7.889],[-2.329,0.898,7.898],[-2.327,0.012,-10.561],[-2.326,0.004,-9.664],[-2.323,0.003,-2.712],[-2.323,0.005,5.132],[-2.322,0.003,4.661],[-2.322,0.031,-10.717],[-2.321,0.003,2.047],[-2.32,0.01,5.714],[-2.318,0.003,4.424],[-2.312,0.017,-10.695],[-2.311,0.012,5.746],[-2.31,0.003,-5.09],[-2.31,0.004,4.896],[-2.31,0.008,-10.473],[-2.31,0.019,-10.721],[-2.31,0.063,-10.648],[-2.309,0.003,4.504],[-2.307,0.003,4.741],[-2.307,0.023,-10.746],[-2.304,0.003,-5.169],[-2.304,0.006,-10.365],[-2.303,0.042,-10.764],[-2.302,0.004,-9.95],[-2.302,0.004,-9.744],[-2.302,0.028,-10.768],[-2.302,0.109,-10.163],[-2.299,0.031,5.948],[-2.299,0.435,-5.716],[-2.295,0.005,-10.244],[-2.295,0.978,7.758],[-2.293,0.386,-6.564],[-2.292,0.031,-10.796],[-2.291,0.004,4.974],[-2.291,0.011,-10.607],[-2.291,0.012,-10.64],[-2.288,0.024,-10.782],[-2.286,0.026,-10.796],[-2.286,0.079,6.163],[-2.282,0.489,-4.736],[-2.281,0.004,-10.168],[-2.279,0.963,7.807],[-2.278,0.974,7.783],[-2.277,0.053,-10.782],[-2.274,0.006,5.487],[-2.274,0.068,6.129],[-2.268,0.004,5.25],[-2.268,0.042,-10.84],[-2.267,0.004,-10.026],[-2.263,0.003,4.58],[-2.263,0.063,-10.724],[-2.262,0.003,-5.245],[-2.26,0.008,-10.549],[-2.259,0.017,-10.771],[-2.257,0.003,4.816],[-2.254,0.019,-10.797],[-2.251,0.13,6.36],[-2.251,0.166,6.448],[-2.249,0.979,7.716],[-2.242,0.004,-9.818],[-2.242,0.006,-10.439],[-2.241,0.109,-10.237],[-2.239,0.435,-5.79],[-2.238,0.004,5.047],[-2.238,0.98,7.741],[-2.236,0.012,5.82],[-2.231,0.006,5.559],[-2.23,0.004,5.321],[-2.227,0.01,-10.645],[-2.227,0.031,-10.868],[-2.227,0.043,6.057],[-2.224,0.011,-10.68],[-2.224,0.024,-10.854],[-2.223,0.005,-10.317],[-2.223,0.01,5.788],[-2.221,0.026,-10.868],[-2.22,0.012,-10.712],[-2.219,0.89,7.979],[-2.219,0.905,7.967],[-2.218,0.004,-10.24],[-2.213,0.053,-10.853],[-2.205,0.1,6.289],[-2.203,0.386,-6.635],[-2.199,0.031,6.019],[-2.198,0.004,-10.095],[-2.197,0.042,-10.91],[-2.194,0.489,-4.806],[-2.187,0.014,-10.761],[-2.186,0.003,-5.313],[-2.185,0.079,6.233],[-2.183,0.003,4.648],[-2.182,0.063,-10.792],[-2.179,0.008,-10.578],[-2.176,0.008,-10.616],[-2.172,0.003,4.883],[-2.172,0.017,-10.838],[-2.17,0.982,7.828],[-2.164,0.019,-10.863],[-2.159,0.004,5.386],[-2.155,0.006,5.623],[-2.15,0.004,5.112],[-2.15,0.978,7.85],[-2.149,0.004,-9.883],[-2.149,0.967,7.874],[-2.147,0.006,-10.504],[-2.146,0.435,-5.854],[-2.145,0.109,-10.301],[-2.131,0.01,-10.708],[-2.13,0.983,7.78],[-2.128,0.012,5.883],[-2.128,0.024,-10.917],[-2.127,0.129,6.423],[-2.124,0.011,-10.741],[-2.123,0.004,-10.301],[-2.123,0.026,-10.93],[-2.117,0.053,-10.914],[-2.117,0.984,7.803],[-2.115,0.012,-10.773],[-2.114,0.043,6.119],[-2.095,0.004,-10.154],[-2.095,0.01,5.848],[-2.094,0.042,-10.968],[-2.09,0.1,6.348],[-2.081,0.386,-6.693],[-2.078,0.003,-5.37],[-2.077,0.014,-10.818],[-2.074,0.489,-4.863],[-2.071,0.003,4.704],[-2.068,0.008,-10.634],[-2.068,0.031,6.076],[-2.068,0.063,-10.848],[-2.06,0.008,-10.671],[-2.056,0.003,4.938],[-2.055,0.004,5.44],[-2.053,0.017,-10.893],[-2.053,0.079,6.288],[-2.046,0.006,5.676],[-2.043,0.019,-10.916],[-2.031,0.004,5.164],[-2.025,0.004,-9.934],[-2.021,0.435,-5.905],[-2.02,0.006,-10.555],[-2.019,0.109,-10.352],[-2.016,0.984,7.88],[-2.013,0.02,-10.932],[-2.004,0.01,-10.757],[-2,0.024,-10.966],[-1.996,0.004,-10.349],[-1.994,0.026,-10.978],[-1.993,0.011,-10.789],[-1.99,0.053,-10.962],[-1.989,0.012,5.932],[-1.981,0.012,-10.82],[-1.973,0.129,6.47],[-1.972,0.043,6.165],[-1.965,0.986,7.849],[-1.963,0.004,-10.199],[-1.962,0.042,-11.013],[-1.945,0.099,6.391],[-1.94,0.003,-5.413],[-1.938,0.01,5.891],[-1.938,0.014,-10.86],[-1.93,0.386,-6.735],[-1.929,0.003,4.746],[-1.928,0.008,-10.676],[-1.926,0.063,-10.889],[-1.926,0.986,7.843],[-1.925,0.489,-4.904],[-1.922,0.004,5.48],[-1.915,0.008,-10.711],[-1.911,0.003,4.977],[-1.909,0.006,5.715],[-1.908,0.031,6.116],[-1.906,0.017,-10.932],[-1.893,0.019,-10.954],[-1.892,0.079,6.326],[-1.884,0.004,5.201],[-1.873,0.004,-9.97],[-1.869,0.435,-5.94],[-1.866,0.006,-10.59],[-1.865,0.109,-10.386],[-1.862,0.02,-10.966],[-1.85,0.01,-10.79],[-1.846,0.024,-10.999],[-1.843,0.004,-10.381],[-1.839,0.026,-11.011],[-1.836,0.053,-10.994],[-1.835,0.011,-10.821],[-1.835,0.985,7.913],[-1.825,0.012,5.963],[-1.82,0.012,-10.85],[-1.805,0.004,-10.228],[-1.804,0.043,6.194],[-1.802,0.042,-11.042],[-1.788,0.987,7.877],[-1.777,0.003,-5.439],[-1.775,0.099,6.417],[-1.773,0.014,-10.886],[-1.763,0.003,4.77],[-1.763,0.004,5.505],[-1.762,0.008,-10.7],[-1.758,0.063,-10.913],[-1.757,0.01,5.915],[-1.754,0.386,-6.758],[-1.751,0.489,-4.928],[-1.749,0.987,7.867],[-1.746,0.006,5.737],[-1.745,0.008,-10.734],[-1.741,0.003,4.999],[-1.734,0.017,-10.954],[-1.726,0.031,6.137],[-1.719,0.019,-10.975],[-1.713,0.004,5.221],[-1.709,0.079,6.346],[-1.697,0.004,-9.988],[-1.693,0.435,-5.957],[-1.688,0.006,-10.607],[-1.688,0.109,-10.403],[-1.687,0.02,-10.983],[-1.672,0.01,-10.805],[-1.668,0.024,-11.014],[-1.666,0.004,-10.396],[-1.659,0.026,-11.025],[-1.658,0.053,-11.008],[-1.654,0.011,-10.835],[-1.637,0.012,-10.862],[-1.637,0.012,5.975],[-1.632,0.984,7.926],[-1.623,0.004,-10.239],[-1.621,0.042,-11.053],[-1.614,0.043,6.204],[-1.591,0.003,-5.447],[-1.586,0.014,-10.893],[-1.583,0.098,6.425],[-1.581,0.004,5.512],[-1.574,0.003,4.777],[-1.574,0.008,-10.707],[-1.569,0.063,-10.919],[-1.561,0.006,5.742],[-1.558,0.386,-6.763],[-1.556,0.01,5.92],[-1.556,0.489,-4.932],[-1.554,0.008,-10.739],[-1.55,0.003,5.003],[-1.541,0.017,-10.957],[-1.524,0.019,-10.977],[-1.523,0.031,6.139],[-1.52,0.004,5.223],[-1.5,0.004,-9.988],[-1.49,0.006,-10.606],[-1.373,0.859,8.562],[-1.373,0.86,8.562],[-1.021,0.889,8.652],[-1.021,0.89,8.652],[-0.687,0.808,8.631],[-0.407,0.731,8.529],[0.992,0.741,8.688],[0.992,0.742,8.688],[1.498,0.02,-10.99],[1.5,0.074,6.357],[1.508,0.01,-10.786],[1.519,0.018,-10.978],[1.52,0.004,5.223],[1.522,0.111,-10.37],[1.538,0.005,-10.559],[1.549,0.003,5.003],[1.568,0.008,-10.702],[1.568,0.053,6.248],[1.568,0.345,-7.297],[1.569,0.063,-10.92],[1.573,0.003,4.777],[1.589,0.014,6.019],[1.59,0.003,-5.447],[1.596,0.014,-10.903],[1.599,0.007,-10.679],[1.62,0.006,5.8],[1.62,0.042,-11.053],[1.629,0.47,-5.261],[1.639,0.004,-10.254],[1.643,0.004,5.571],[1.644,0.979,7.943],[1.66,0.028,-11.029],[1.662,0.024,-11.01],[1.666,0.379,-6.801],[1.669,0.006,-10.591],[1.669,0.053,-11.019],[1.672,0.139,-10],[1.676,0.004,-9.971],[1.676,0.01,-10.809],[1.676,0.022,-11.004],[1.68,0.004,-10.41],[1.683,0.386,-6.699],[1.685,0.435,-5.952],[1.694,0.02,-10.99],[1.703,0.489,-4.888],[1.704,0.01,-10.786],[1.704,0.075,6.357],[1.712,0.004,5.221],[1.714,0.018,-10.976],[1.716,0.111,-10.368],[1.72,0.987,7.849],[1.721,0.031,6.113],[1.731,0.005,-10.555],[1.74,0.003,4.999],[1.755,0.008,-10.696],[1.758,0.063,-10.914],[1.758,0.345,-7.29],[1.762,0.003,4.77],[1.762,0.053,6.242],[1.776,0.003,-5.439],[1.78,0.014,6.011],[1.783,0.014,-10.895],[1.784,0.007,-10.669],[1.802,0.042,-11.042],[1.81,0.006,5.789],[1.816,0.47,-5.249],[1.822,0.004,-10.241],[1.83,0.004,5.558],[1.839,0.028,-11.015],[1.84,0.024,-10.995],[1.846,0.006,-10.576],[1.847,0.053,-11.003],[1.847,0.379,-6.786],[1.848,0.98,7.929],[1.85,0.139,-9.984],[1.851,0.004,-9.955],[1.853,0.022,-10.987],[1.853,0.386,-6.682],[1.854,0.01,-10.793],[1.858,0.004,-10.393],[1.861,0.435,-5.935],[1.87,0.02,-10.972],[1.873,0.489,-4.87],[1.879,0.01,-10.767],[1.883,0.004,5.201],[1.888,0.018,-10.956],[1.889,0.075,6.337],[1.89,0.111,-10.347],[1.894,0.986,7.829],[1.901,0.031,6.092],[1.904,0.005,-10.534],[1.91,0.003,4.977],[1.921,0.008,-10.672],[1.925,0.345,-7.266],[1.926,0.063,-10.89],[1.929,0.003,4.746],[1.935,0.053,6.217],[1.939,0.003,-5.413],[1.946,0.007,-10.642],[1.946,0.888,8.518],[1.949,0.014,-10.868],[1.95,0.014,5.984],[1.956,0.999,7.567],[1.958,0.876,8.574],[1.961,0.042,-11.013],[1.978,0.799,8.603],[1.979,0.006,5.76],[1.981,0.004,-10.21],[1.981,0.47,-5.219],[1.994,0.004,5.526],[1.994,0.024,-10.962],[1.995,0.028,-10.982],[1.995,1,7.576],[1.998,0.006,-10.543],[2,0.726,8.561],[2.001,0.004,-9.921],[2.002,0.053,-10.969],[2.003,0.139,-9.951],[2.004,0.379,-6.753],[2.006,0.022,-10.953],[2.008,0.01,-10.76],[2.013,0.004,-10.359],[2.013,0.435,-5.901],[2.018,0.489,-4.834],[2.022,0.02,-10.937],[2.03,0.004,5.164],[2.03,0.01,-10.731],[2.03,0.98,7.894],[2.038,0.018,-10.918],[2.039,0.111,-10.31],[2.05,0.075,6.299],[2.052,0.005,-10.495],[2.055,0.003,4.938],[2.058,0.031,6.053],[2.061,0.008,-10.631],[2.068,0.345,-7.225],[2.069,0.063,-10.849],[2.07,0.003,4.704],[2.077,0.003,-5.37],[2.083,0.007,-10.599],[2.084,0.053,6.175],[2.089,0.014,-10.825],[2.093,0.042,-10.968],[2.094,0.014,5.939],[2.11,0.888,8.508],[2.115,0.004,-10.163],[2.12,0.47,-5.172],[2.121,0.006,5.713],[2.121,0.024,-10.914],[2.121,0.876,8.564],[2.122,0.876,8.564],[2.123,0.006,-10.494],[2.124,0.004,-9.873],[2.125,0.028,-10.933],[2.13,0.053,-10.92],[2.13,0.139,-9.902],[2.132,0.004,5.477],[2.132,0.022,-10.904],[2.133,0.379,-6.704],[2.136,0.01,-10.71],[2.136,0.489,-4.784],[2.137,0.435,-5.851],[2.14,0.004,-10.309],[2.141,0.799,8.592],[2.145,0.02,-10.885],[2.149,0.004,5.112],[2.154,0.01,-10.679],[2.16,0.018,-10.865],[2.16,0.111,-10.257],[2.163,0.726,8.548],[2.171,0.003,4.883],[2.171,0.005,-10.44],[2.172,0.008,-10.576],[2.181,0.345,-7.168],[2.182,0.003,4.648],[2.182,0.063,-10.793],[2.184,0.075,6.244],[2.185,0.003,-5.313],[2.186,0.031,5.997],[2.187,0.977,7.84],[2.19,0.007,-10.541],[2.196,0.042,-10.91],[2.199,0.014,-10.766],[2.203,0.053,6.117],[2.209,0.014,5.88],[2.217,0.004,-9.811],[2.218,0.004,-10.102],[2.218,0.006,-10.432],[2.222,0.489,-4.721],[2.223,0.028,-10.871],[2.226,0.139,-9.839],[2.227,0.053,-10.857],[2.229,0.47,-5.11],[2.231,0.435,-5.787],[2.232,0.01,-10.647],[2.232,0.379,-6.641],[2.233,0.006,5.651],[2.236,0.004,-10.245],[2.238,0.02,-10.821],[2.24,0.004,5.414],[2.241,0.412,-6.135],[2.246,0.01,-10.614],[2.25,0.018,-10.799],[2.25,0.111,-10.191],[2.251,0.008,-10.509],[2.256,0.003,4.816],[2.259,0.005,-10.373],[2.261,0.003,-5.245],[2.262,0.003,4.58],[2.262,0.345,-7.1],[2.264,0.007,-10.473],[2.264,0.063,-10.725],[2.264,0.468,-5.131],[2.267,0.042,-10.84],[2.276,0.004,-9.74],[2.277,0.014,-10.696],[2.284,0.031,5.928],[2.286,0.075,6.175],[2.288,0.004,-10.03],[2.288,0.139,-9.767],[2.289,0.028,-10.799],[2.29,0.435,-5.715],[2.291,0.053,-10.785],[2.292,0.014,5.808],[2.294,0.03,-10.79],[2.295,0.028,-10.787],[2.297,0.02,-10.747],[2.298,0.379,-6.567],[2.299,0.004,-10.171],[2.3,0.004,-9.664],[2.303,0.003,-5.169],[2.303,0.042,-10.764],[2.304,0.47,-5.037],[2.305,0.01,-10.539],[2.306,0.003,4.741],[2.306,0.111,-10.116],[2.307,0.018,-10.724],[2.308,0.003,4.504],[2.309,0.003,-5.09],[2.309,0.345,-7.024],[2.311,0.063,-10.649],[2.312,0.005,-10.297],[2.313,0.006,5.577],[2.315,0.004,5.339],[2.315,0.021,-10.708],[2.316,0.019,-10.7],[2.318,0.003,4.424],[2.318,0.045,5.985],[2.318,0.412,-6.059],[2.319,0.053,-10.706],[2.32,0.003,2.047],[2.321,0.003,4.661],[2.321,0.014,-10.618],[2.322,0.003,-2.712],[2.323,0.004,-9.951],[2.323,0.03,-10.711],[2.324,0.028,-10.707],[2.326,0.004,-8.535],[2.327,0.004,-10.092],[2.327,0.006,-10.256],[2.327,0.018,-10.644],[2.328,0.01,-10.459],[2.329,0.014,-10.588],[2.33,0.005,-10.217],[2.33,0.015,-10.598],[2.331,0.011,-10.47],[2.333,0.019,-10.619],[2.334,0.021,-10.627],[2.334,0.025,-10.634],[2.335,0.005,-10.046],[2.335,0.037,-10.629],[2.336,0.011,-10.434],[2.336,0.068,-10.455],[2.338,0.017,-10.567],[2.338,0.024,-10.601],[2.339,0.006,-10.174],[2.34,0.014,5.729],[2.34,0.029,-10.59],[2.341,0.998,7.364],[2.342,0.049,-10.581],[2.342,0.06,-10.499],[2.342,0.468,-5.053],[2.343,0.022,-10.535],[2.343,0.052,-10.543],[2.344,0.004,-9.411],[2.344,0.037,-10.547],[2.345,0.113,-9.942],[2.347,0.007,-10.131],[2.347,0.026,-10.468],[2.348,0.012,-10.291],[2.351,0.011,-10.145],[2.353,0.018,5.738],[2.354,0.004,5.257],[2.355,0.02,-10.251],[2.355,0.075,6.094],[2.357,0.004,5.171],[2.357,0.006,-9.357],[2.357,0.006,5.495],[2.358,0.004,-6.814],[2.359,0.01,-9.873],[2.361,0.005,-8.68],[2.361,0.412,-5.977],[2.364,0.004,-4.34],[2.364,0.006,5.409],[2.37,0.018,-9.826],[2.372,0.004,2.794],[2.372,0.009,-9.012],[2.373,0.368,-6.534],[2.376,0.036,-9.824],[2.376,0.078,-9.893],[2.378,0.004,-1.962],[2.38,0.004,0.652],[2.381,0.056,-9.78],[2.385,0.468,-4.967],[2.386,0.007,-7.234],[2.388,0.045,5.901],[2.391,0.018,5.651],[2.391,0.332,-6.923],[2.395,1,7.384],[2.403,0.035,5.783],[2.403,0.305,-7.201],[2.405,0.007,-5.733],[2.408,0.01,-6.767],[2.412,0.008,4.251],[2.414,0.008,4.012],[2.414,0.999,7.372],[2.417,0.013,-7.165],[2.422,0.045,5.809],[2.423,0.02,5.565],[2.423,0.065,5.934],[2.425,0.434,-5.285],[2.425,0.468,-4.681],[2.427,0.008,-3.118],[2.429,0.286,-7.204],[2.43,0.021,-7.189],[2.431,0.026,-7.572],[2.432,0.008,1.398],[2.433,0.009,-1.216],[2.436,0.009,-0.503],[2.436,0.286,-7.109],[2.436,0.347,-6.386],[2.439,0.02,5.471],[2.445,0.395,-5.672],[2.446,0.018,4.996],[2.446,0.224,-7.597],[2.453,0.04,-7.121],[2.456,0.316,-6.559],[2.457,0.018,-4.986],[2.46,0.065,5.839],[2.462,0.033,-6.381],[2.47,0.02,2.856],[2.47,0.038,5.599],[2.478,0.997,7.306],[2.48,0.02,-2.372],[2.489,0.022,0.242],[2.495,0.996,7.293],[2.5,0.042,3.599],[2.506,0.042,-4.243],[2.51,0.043,-3.767],[2.511,0.073,-5.397],[2.514,0.108,-6.077],[2.515,0.994,7.278],[2.523,0.077,-4.922],[2.527,0.046,-1.63],[2.531,0.084,-4.696],[2.532,0.047,0.984],[2.536,0.993,7.33],[2.55,0.078,-2.308],[2.552,0.085,-2.785],[2.554,0.993,7.316],[2.574,0.991,7.3],[2.595,0.987,7.283],[2.617,0.981,7.265],[2.639,0.975,7.246],[2.661,0.967,7.227],[2.745,0.893,8.266],[2.804,0.819,8.295],[2.841,0.748,8.268],[2.842,0.748,8.268],[2.896,0.893,8.202],[2.954,0.819,8.229],[2.954,0.819,8.23],[2.99,0.748,8.2],[2.99,0.749,8.2],[3.079,0.864,8.074],[3.125,0.709,7.947],[3.14,0.85,8.098],[3.14,0.85,8.099],[3.17,0.772,8.075],[3.17,0.773,8.075],[3.171,0.772,8.075],[3.171,0.773,8.075]]
+let inspectTongue=()=>{}
+const views=[[58,32],[49,14],[0,10],[90,10],[180,26],[90,90],[90,-90],[85,38],[42,25]],nav=[...document.querySelectorAll('nav button')]
+function fit(i){
+ let [ta,tb]=views[i].map(t=>t*Math.PI/180)
+ if(innerWidth/innerHeight<1){
+   if(i===0){ta=.071;tb=.96}if(i===4){tb=.82}
+   if(i===5||i===6)ta=0
+ }
+ if(i===7)return [ta,tb,[...site],1.07,.61]
+ if(i===8)return [ta,tb,headSite.slice(0,3),1.84,1.05]
+ if(i===1)return [ta,tb,headSite.slice(0,3),1.015,.526]
+ if(i===2)return [ta,tb,headSite.slice(0,3),.78,.47]
+ const c=Math.cos(ta),s=Math.sin(ta),f=Math.cos(tb),g=Math.sin(tb)
+ let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity]
+ for(const [x,y,z] of points){
+   let p=[c*x-s*z,-s*g*x+f*y-c*g*z,s*f*x+g*y+c*f*z]
+   for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],p[j]);hi[j]=Math.max(hi[j],p[j])}
+ }
+ const [x,y,d]=lo.map((v,j)=>(v+hi[j])*.5)
+ const center=[c*x-s*g*y+s*f*d,f*y+g*d,-s*x-c*g*y+c*f*d]
+ let w=0,h=0
+ for(const q of points){
+   const X=q[0]-center[0],Y=q[1]-center[1],Z=q[2]-center[2]
+   let den=1-(s*f*X+g*Y+c*f*Z)/152
+   w=Math.max(w,Math.abs((c*X-s*Z)/den));h=Math.max(h,Math.abs((-s*g*X+f*Y-c*g*Z)/den))
+ }
+ return [ta,tb,center,w*2.14,h*2.25]
+}
+function calibrate(){[a,b,target,spanX,spanY]=fit(index)}
+function select(i){if(i>=0)index=i;nav.forEach((p,j)=>p.setAttribute('aria-pressed',j===i?'true':'false'))}
+function stop(){cancelAnimationFrame(anim);spin=false;$('spin').setAttribute('aria-pressed','false')}
+const limit=(x,l,r)=>Math.max(l,Math.min(x,r))
+function aim(index){
+ inspectTongue(index===8)
+ stop();select(index)
+ let [ta,tb,nt,nw,nh]=fit(index)
+ const pt=target,pw=spanX,ph=spanY,pc=closeUp,pm=macro,pl=lip
+ let rot=ta-a;rot=Math.atan2(Math.sin(rot),Math.cos(rot))
+ const ia=a,ib=b,iz=z,ix=dx,iy=dy,t0=performance.now()
+ function move(t){
+   let k=limit((t-t0)/470,0,1);k=k*k*(3-2*k)
+   target=pt.map((x,i)=>x+(nt[i]-x)*k);spanX=pw+(nw-pw)*k;spanY=ph+(nh-ph)*k;closeUp=pc+(([1,2,8].includes(index)?1:0)-pc)*k;macro=pm+((index===7?1:0)-pm)*k
+   lip=pl+((index===8?1:0)-pl)*k
+   a=ia+rot*k;b=ib+(tb-ib)*k;z=iz+(1-iz)*k;dx=ix*(1-k);dy=iy*(1-k);draw()
+   if(k<1)anim=requestAnimationFrame(move)
+ }
+ anim=requestAnimationFrame(move)
+}
+nav.forEach((button,j)=>button.onclick=()=>aim(j))
+$('home').onclick=()=>aim(0)
+$('spin').onclick=()=>{
+ if(spin)return stop()
+ stop();select(-1);if(closeUp<.5&&macro<.5){[,,target,spanX,spanY]=fit(3);spanY=6+15*Math.abs(Math.sin(b));spanX=21.8}spin=true;$('spin').setAttribute('aria-pressed','true')
+ let base=performance.now()
+ function frame(t){if(!spin)return;a+=.00032*limit(t-base,0,70);base=t;draw();anim=requestAnimationFrame(frame)}
+ anim=requestAnimationFrame(frame)
+}
+$('clay').onclick=()=>{const el=$('clay');el.setAttribute('aria-pressed',el.getAttribute('aria-pressed')==='true'?'false':'true');draw()}
+$('night').onclick=()=>$('night').setAttribute('aria-pressed',document.body.classList.toggle('night')?'true':'false')
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+if(!document.fullscreenEnabled)$('full').hidden=true
+function zoom(f,x=0,y=0){
+ let next=limit(z*f,.49,closeUp+macro>.5?5:18),k=next/z
+ dx=limit(x+(dx-x)*k,-next*.8,next*.8);dy=limit(y+(dy-y)*k,-next*.8,next*.8);z=next;draw()
+}
+$('less').onclick=()=>zoom(.8)
+$('more').onclick=()=>zoom(1.25)
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-limit(e.deltaY,-250,250)*.0016),2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)}
+canvas.ondblclick=()=>aim(0)
+canvas.oncontextmenu=e=>e.preventDefault()
+const touches=new Map()
+function gesture(){
+ let [u,v]=touches.values()
+ return v?[(u[0]+v[0])*.5,(u[1]+v[1])*.5,Math.hypot(u[0]-v[0],u[1]-v[1])]:u
+}
+canvas.onpointerdown=e=>{stop();canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY])}
+canvas.onpointermove=e=>{
+ if(!touches.has(e.pointerId))return
+ const first=gesture()
+ touches.set(e.pointerId,[e.clientX,e.clientY])
+ const second=gesture(),x=second[0]-first[0],y=second[1]-first[1]
+ if(touches.size>1||e.shiftKey||e.buttons===2){
+    if(first[2]&&second[2])zoom(second[2]/first[2])
+    dx+=x*2/innerWidth;dy-=y*2/innerHeight
+ }else{
+    select(-1);a-=x*.008;b=limit(b+y*.008,-Math.PI/2,Math.PI/2)
+ }
+ draw()
+}
+canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>touches.delete(e.pointerId)
+addEventListener('keydown',e=>{
+ if(e.target.tagName==='SELECT')return
+ if(e.key==='Home'){aim(0);return}
+ if(e.key==='+'||e.key==='='){zoom(1.2);return}
+ if(e.key==='-'){zoom(1/1.2);return}
+ if(!e.key.startsWith('Arrow'))return
+ e.preventDefault();stop();select(-1)
+ a+=e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0
+ b=limit(b+(e.key==='ArrowUp'?.1:e.key==='ArrowDown'?-.1:0),-Math.PI/2,Math.PI/2)
+ draw()
+})
+addEventListener('resize',()=>{if(ready&&!spin&&nav[index]?.getAttribute('aria-pressed')==='true')calibrate();draw()})
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();statusEl.hidden=false;statusEl.textContent='描画が中断されました。ページを再読み込みしてください。'})
+load().catch(err=>{console.error(err);statusEl.hidden=false;statusEl.textContent='モデルを表示できませんでした。通信状態とWebGL 2の設定を確認してください。'})
+</script></body></html>

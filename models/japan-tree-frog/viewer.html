@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>ニホンアマガエル • Dryophytes japonicus</title>
+<style>
+:root{color-scheme:light;--ink:#1d302c;--muted:#5f6862;--base:#efeee9;--lit:#fffefa;--card:#ffffffe8;--line:#35443924;--accent:#315849;--bink:#fff;--pad:clamp(19px,3.2vw,56px);font:14px/1.35 "Yu Gothic UI","Hiragino Kaku Gothic ProN",Meiryo,system-ui,sans-serif}
+body.night{color-scheme:dark;--ink:#eeeae0;--muted:#bdc9c3;--base:#121d1c;--lit:#36403e;--card:#21312ef2;--line:#f3faf826;--accent:#bed4b9;--bink:#15251f}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;user-select:none;color:var(--ink);background:radial-gradient(ellipse at 48% 48%,var(--lit),var(--base) 77%);width:100vw;height:100dvh}
+canvas{display:block;touch-action:none;cursor:grab;width:100vw;height:100dvh}canvas:active{cursor:grabbing}header,.tools,footer{position:absolute;z-index:2}
+header{left:var(--pad);top:clamp(22px,4.3vh,60px);pointer-events:none}
+h1{font:650 clamp(19px,1.75vw,30px)/1.28 "Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;letter-spacing:.07em;margin:0}
+i{font:italic clamp(15px,1.26vw,20px)/1.4 Georgia,"Times New Roman",serif;display:block;color:var(--muted);letter-spacing:.025em;margin-top:6px}
+.tools,nav,.zoom{display:flex;gap:5px;align-items:center}
+.tools{right:var(--pad);top:clamp(20px,4.3vh,60px);gap:9px}
+button{color:inherit;cursor:pointer;display:grid;place-items:center;background:none;font:600 13px/1.2 system-ui,sans-serif;border:0;border-radius:32px;min-width:36px;height:36px;transition:background .17s,color .17s;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid #a98040;outline-offset:3px}
+.tools button,nav,.zoom{background:var(--card);box-shadow:0 2px 8px #0c261507,0 7px 22px #0c261506;border:1px solid var(--line)}
+.tools button{width:42px;height:42px}
+button:hover{background:color-mix(in srgb,var(--accent) 13%,var(--card))}
+button[aria-pressed=true]{background:var(--accent);color:var(--bink)}
+svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linejoin:round;stroke-linecap:round}
+nav, .zoom{border-radius:50px;padding:5px;gap:1px}
+nav button{padding:0 17px;white-space:nowrap;font:600 13px "Yu Gothic UI",sans-serif;letter-spacing:.03em}
+footer{bottom:clamp(18px,3.9vh,46px);width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 var(--pad);gap:16px;pointer-events:none}
+nav,.zoom{pointer-events:auto}.zoom{justify-self:end}
+small{color:var(--muted);font-size:12px;line-height:1.75;letter-spacing:.05em}
+#notice{position:absolute;top:49%;width:100%;text-align:center;font-size:14px;letter-spacing:.06em;padding:15px;pointer-events:none}
+[hidden]{display:none!IMPORTANT}
+@media(max-width:940px){footer{display:flex;justify-content:center}small{display:none}}
+@media(max-width:670px){.tools{top:auto;bottom:87px;right:auto;left:var(--pad);gap:4px}.tools button{height:37px;width:37px}.zoom{position:fixed;right:var(--pad);bottom:86px;padding:2px}footer{bottom:22px;padding:0 8px}nav button{padding:0 clamp(8px,2.76vw,16px);font-size:12px}header{top:25px}h1{font-size:20px}i{margin-top:3px}}
+@media(max-height:500px){header{top:12px}header h1{font-size:16px}i{font-size:13px;margin-top:2px}.tools{top:10px;bottom:auto;left:auto;right:16px}.tools button{height:34px;width:34px}footer{bottom:9px}.zoom{display:none}nav{padding:3px}nav button{height:31px;font-size:12px}}
+
+.player{position:absolute;top:clamp(20px,4.3vh,60px);right:calc(var(--pad) + 162px);z-index:3;padding:0 14px 0 4px;display:flex;gap:10px;align-items:center;height:42px;border-radius:28px;border:1px solid var(--line);background:var(--card);box-shadow:0 2px 9px #0c261507}
+#timeline{width:113px;cursor:pointer;height:17px;margin:0;accent-color:var(--accent);touch-action:none}
+#toggle{background:var(--accent);color:var(--bink);border-radius:50%;width:32px;min-width:32px;height:32px}
+#toggle svg{width:16px;height:16px;fill:currentColor;stroke:none}
+#toggle[aria-pressed=true] .start,#toggle[aria-pressed=false] .pause{display:none}
+#seconds{font:500 12px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:36px;text-align:right;color:var(--ink)}
+@media(max-width:850px){.player{top:112px;left:var(--pad);right:auto}#timeline{width:98px}}
+@media(max-width:670px){.player{top:89px;height:38px;padding:0 10px 0 3px}#toggle{width:30px;min-width:30px;height:30px}}
+@media(max-height:565px){.player{top:10px;right:154px;left:auto;height:34px;padding:0 6px 0 2px}#timeline{width:66px}#seconds{display:none}#toggle{width:28px;min-width:28px;height:28px}}
+@media(max-width:550px) and (max-height:565px){.player{left:14px;top:60px;right:auto}}
+
+.actions{display:flex;align-items:center;position:absolute;z-index:2;right:var(--pad);top:calc(clamp(20px,4.3vh,60px) + 51px);background:var(--card);border:1px solid var(--line);box-shadow:0 2px 9px #0c261507;border-radius:32px;padding:4px;gap:1px}
+.actions button{position:relative;white-space:nowrap;padding:0 15px;height:32px;letter-spacing:.03em}
+.actions .current:after{content:"";position:absolute;bottom:3px;height:3px;width:14px;background:var(--accent);border-radius:3px}
+.player{padding-right:8px}
+#rate{font:600 12px system-ui;color:var(--accent);border:0;background:transparent;cursor:pointer;margin:0;padding-left:3px;border-left:1px solid var(--line);height:22px}
+#rate option{color:var(--ink);background:var(--base)}
+#seconds{min-width:41px}
+@media(max-width:940px){.player{left:auto;top:clamp(20px,4.3vh,60px);right:calc(var(--pad) + 162px)}#timeline{width:74px}}
+@media(max-width:760px){.player{top:24px;right:var(--pad)}.tools{left:var(--pad);right:auto;top:auto;bottom:86px}.zoom{position:fixed;right:var(--pad);bottom:86px}.actions{right:var(--pad);top:77px}.actions button{padding:0 11px}header{top:22px}header h1{font-size:18px}}
+@media(max-width:570px){.player{left:var(--pad);right:auto;top:80px;height:36px;padding-left:3px;gap:6px}.actions{left:var(--pad);right:auto;top:122px;height:36px;padding:2px}.actions button{padding:0 11px;font-size:12px;height:29px}.actions .current:after{bottom:1px}#timeline{width:calc(min(38vw,138px))}}
+@media(max-height:565px){.player{right:150px;top:10px;height:34px;left:auto}.tools{top:10px;bottom:auto;left:auto;right:16px}.tools button{height:34px;width:34px}.actions{top:50px;left:auto;right:16px;height:33px;padding:2px}.actions button{font-size:12px;padding:0 9px;height:28px}.actions .current:after{bottom:0}#timeline{width:54px}.zoom{display:none}header{top:10px}header h1{font-size:15px}}
+@media(max-width:580px) and (max-height:565px){.player{left:12px;top:47px;right:auto}.actions{top:86px;left:12px;right:auto}}
+header{max-width:calc(100% - 465px)} header h1,header i{overflow-wrap:anywhere}@media(max-width:760px){header{max-width:calc(100% - 290px)}} @media(max-width:570px){header{max-width:94%}header i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}#clay{position:absolute;left:var(--pad);top:clamp(91px,14vh,142px);font-size:12px;font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:30px;padding:5px 14px;height:32px}
+#clay[aria-pressed=true]{background:var(--accent);color:var(--bink)}
+nav button{padding-inline:14px}
+@media(max-width:930px){nav button{padding-inline:10px}}
+@media(max-width:760px){#clay{bottom:88px;top:auto;left:50%;transform:translateX(-50%)}footer{grid-template-columns:1fr;justify-items:center}footer .help{display:none}nav button{padding-inline:clamp(4px,1.75vw,12px)}}
+@media(max-width:380px){nav button{font-size:11px;padding-inline:4.4px}.tools button{height:32px;width:32px}.zoom button{height:30px;width:30px}#clay{bottom:87px;height:30px;padding-inline:10px}}
+@media(max-height:565px){#clay{display:none}footer{grid-template-columns:1fr;justify-items:center}footer .help{display:none}}
+
+.tones{display:flex;align-items:center;position:absolute;z-index:2;top:calc(clamp(20px,4.3vh,60px) + 68px);left:var(--pad);border:1px solid var(--line);background:var(--card);box-shadow:0 2px 9px #0c261507;padding:4px;gap:1px;border-radius:32px}
+.tones button{display:flex;align-items:center;justify-content:center;gap:6px;height:32px;white-space:nowrap;padding:0 12px;font-size:13px}
+.tones button:before{content:'';display:block;width:15px;height:15px;border-radius:100%;background:var(--swatch);border:1px solid #232c2930;box-shadow:0 0 0 1px #ffffff75}
+.tones [data-tone="0"]{--swatch:#89bd3b}
+.tones [data-tone="1"]{--swatch:radial-gradient(ellipse at 62% 26%,#474935 0 21%,transparent 24%),radial-gradient(ellipse at 21% 74%,#555536 0 21%,transparent 25%),#99bd4c}
+.tones [data-tone="2"]{--swatch:#a9aba6}
+.tones [data-tone="3"]{--swatch:radial-gradient(ellipse at 62% 25%,#494946 0 22%,transparent 24%),radial-gradient(ellipse at 17% 76%,#555551 0 21%,transparent 25%),#b7b7b1}
+@media(min-width:761px) and (min-height:566px){#clay{left:calc(var(--pad) + 310px);top:calc(clamp(20px,4.3vh,60px) + 73px);height:32px}}
+@media(max-width:900px){.tones button{font-size:12px;padding:0 9px}}
+@media(max-width:760px){.tones{top:77px}.tones button{padding:0 8px}}
+@media(max-width:570px){.tones{top:164px;padding:2px;height:36px}.tones button{height:29px;padding:0 11px}.tones button:before{width:14px;height:14px}}
+@media(max-width:375px){.tones button{padding:0 8px}}
+@media(max-height:565px){.tones{left:16px;top:50px;height:33px;padding:2px}.tones button{font-size:12px;padding:0 7px;height:28px}.tones button:before{width:11px;height:11px}}
+@media(max-height:565px) and (max-width:580px){.tones{top:124px;left:12px}}
+@media(max-width:359px) and (min-height:566px){#clay{left:49%;font-size:11px;padding-inline:9px}.zoom button,.tools button{min-width:28px;width:28px}nav button{min-width:30px}.tools{gap:2px}}
+.tones button[data-tone]::before{box-shadow:0 0 0 1px #ffffff85,0 0 0 calc(1px + 2px * var(--level,0)) color-mix(in srgb,var(--accent) calc(100% * var(--level,0)),transparent)}
+#autoTone{gap:5px;margin-left:3px;padding:0 12px}
+#autoTone::before{display:none}
+#autoTone svg{width:17px;height:17px;stroke-width:1.85}
+@media(min-width:901px) and (min-height:566px){#clay{left:calc(var(--pad) + 400px)}}
+@media(max-width:900px){#autoTone{padding-inline:9px}#autoTone .suffix{display:none}}
+@media(min-width:761px) and (max-width:900px) and (min-height:566px){#clay{left:calc(var(--pad) + 336px)}}
+@media(min-width:571px) and (max-width:660px){.tones button[data-tone],.actions button{padding-inline:6px}.tones button[data-tone]{gap:4px}.tones button[data-tone]::before{width:12px;height:12px}}
+@media(max-width:570px){.tones button[data-tone]{padding-inline:9px}}
+@media(max-width:375px){.tones button[data-tone]{gap:4px;padding-inline:7px}.tones button[data-tone]::before{width:12px;height:12px}#autoTone{gap:3px;padding-inline:7px}}
+@media(max-width:343px){.tones button[data-tone]{padding-inline:6px}#autoTone svg{display:none}}
+@media(max-height:565px){#autoTone{padding-inline:6px}#autoTone .suffix{display:none}.tones button[data-tone]{padding-inline:6px}}
+
+.tones [data-tone="4"]{--swatch:#b07b4e}
+.tones [data-tone="5"]{--swatch:radial-gradient(ellipse at 62% 25%,#4e3324 0 22%,transparent 24%),radial-gradient(ellipse at 17% 76%,#593b27 0 21%,transparent 25%),#bb895a}
+@media(min-width:761px) and (min-height:566px){
+ .skinBar{display:flex;position:absolute;left:var(--pad);top:calc(clamp(20px,4.3vh,60px) + 68px);align-items:center;gap:9px;z-index:2}
+ .skinBar .tones,.skinBar #clay{position:static}
+}
+@media(min-width:761px) and (max-width:1020px){
+ .tones button[data-tone],#autoTone{padding-inline:8px;font-size:12px;gap:5px}
+ #autoTone .suffix{display:none}
+ .actions button{padding-inline:11px}
+}
+@media(min-width:761px) and (max-width:880px){
+ .tones button[data-tone],#autoTone{padding-inline:6px;font-size:12px;gap:4px}
+ .tones button[data-tone]::before{width:12px;height:12px}
+ .actions button{padding-inline:9px;font-size:12px}
+ .skinBar #clay{padding-inline:11px}
+}
+@media(min-width:571px) and (max-width:760px){
+ .tones button[data-tone],#autoTone{padding-inline:6px;gap:4px}
+ .tones button[data-tone]::before{width:12px;height:12px}
+ .actions button{font-size:12px;padding-inline:7px}
+}
+@media(max-height:565px){
+ .tones button[data-tone],#autoTone{padding-inline:6px;font-size:12px;gap:4px}
+ .tones button[data-tone]::before{width:12px;height:12px}
+}
+@media(min-width:571px) and (max-width:666px) and (min-height:566px){
+ .tones{top:126px}
+}
+@media(max-width:570px), (max-width:670px) and (max-height:565px) {
+ .tones{display:grid;grid-template-columns:repeat(7,1fr);width:min(calc(100vw - 2 * var(--pad)),409px);height:56px;padding:3px;gap:1px;border-radius:22px}
+ .tones button[data-tone],#autoTone{height:48px;min-width:0;flex-direction:column;gap:6px;padding:2px 0;border-radius:18px;font-size:12px;line-height:1;margin:0}
+ .tones button[data-tone]:before{width:14px;height:14px}
+ #autoTone svg{display:block;width:16px;height:16px}
+}
+@media(max-width:358px){.tones button[data-tone],#autoTone{font-size:11px}}
+@media(max-height:565px) and (max-width:670px){
+ header{left:12px;top:11px;max-width:calc(100vw - 175px)}
+ header i{font-size:12px;line-height:1.1;margin-top:1px}
+ .tones{left:12px;height:48px}
+ .tones button[data-tone],#autoTone{height:40px;gap:4px;font-size:11px}
+ .actions button{padding-inline:7px}
+ footer{bottom:9px}
+}
+@media(max-height:565px) and (min-width:520px) and (max-width:670px){
+ .player{left:auto;right:150px;top:10px}
+ header{max-width:calc(100vw - 340px)}
+ .actions{left:auto;right:12px;top:57px}
+ .tones{top:50px;width:calc(100vw - 255px)}
+}
+@media(max-height:565px) and (min-width:420px) and (max-width:519px){
+ .actions{left:auto;right:12px;top:47px}
+ .tones{top:86px}
+}
+@media(max-height:565px) and (max-width:419px){
+ header i{display:none}
+}
+
+
+/* Keep observation controls usable inside the catalogue frame. */
+@media(max-width:570px){
+ header h1{max-width:95vw;letter-spacing:.02em}
+ .actions{max-width:calc(100vw - 2 * var(--pad,14px));overflow-x:auto;scrollbar-width:thin}
+ .actions button,nav button{flex-shrink:0}
+}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #2d6750;outline-offset:2px}
+</style></head>
+<body><canvas id="view" aria-label="ニホンアマガエルの3Dモデル。ドラッグか矢印キーで回転、ホイールで拡大縮小。"></canvas>
+<header><h1>ニホンアマガエル</h1><i>Dryophytes japonicus</i></header>
+<section class="player" aria-label="モーション">
+<button id="toggle" aria-label="モーションを一時停止" aria-pressed="true" title="モーションを一時停止"><svg viewBox="0 0 20 20"><path class="pause" d="M4 3h4v14H4z M12 3h4v14h-4z"/><path class="start" d="M5 2.5 17 10 5 17.5z"/></svg></button>
+<input type="range" aria-label="モーションの再生位置（秒）" id="timeline" min="0" max="10" value="0" step="0.01">
+<span id="seconds">0.0 s</span>
+<select id="rate" title="再生速度" aria-label="再生速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option></select></section>
+<section class="actions" aria-label="動きの選択">
+<button data-id="-1" aria-pressed="true">連続</button><button data-id="0">待機</button><button data-id="1">移動</button><button data-id="2">ジャンプ</button><button data-id="3">捕食</button></section>
+<div class="skinBar"><section class="tones" aria-label="体色">
+<button data-tone="0" aria-pressed="true" title="緑色の体">緑</button>
+<button data-tone="1" aria-pressed="false" title="緑の地に雲形の斑紋">斑</button>
+<button data-tone="2" aria-pressed="false" title="灰色の体">灰色</button>
+<button data-tone="3" aria-pressed="false" title="灰色の地に雲形の斑紋">灰色斑</button>
+<button data-tone="4" aria-pressed="false" title="黄みを含む茶色の体">茶色</button>
+<button data-tone="5" aria-pressed="false" title="茶色の地に焦げ茶の雲形模様">茶斑</button>
+<button id="autoTone" aria-label="自動変色" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8.3 8.3 0 0 1 14-3l2 2m0-5v5h-5M20 15a8.3 8.3 0 0 1-14 3l-2-2m0 5v-5h5"/></svg><span>自動<span class="suffix">変色</span></span></button>
+</section>
+<button id="clay" title="凹凸を単色で確認する" aria-pressed="false">単色</button></div>
+<div class="tools">
+<button id="spin" title="自動回転" aria-label="自動回転" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 5.5C4 6.3 1.7 8.7 1.7 12c0 3.8 4.6 6.7 10.3 6.7S22.3 15.8 22.3 12c0-3.3-3.4-6-8.3-6.5M17 2.6 13.5 5.5 17 9"/><path d="m10 9 4.6 3-4.6 3z" fill="currentColor"/></svg></button>
+<button id="night" title="背景切り替え" aria-label="背景切り替え" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor"/></svg></button>
+<button id="full" title="全画面表示" aria-label="全画面表示"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg></button>
+</div>
+<footer>
+<small>ドラッグで回転<br>ホイールで拡大・縮小</small>
+<nav aria-label="視点"><button aria-pressed="true">斜め</button><button>正面</button><button>横</button><button>後ろ</button><button>真上</button><button>腹側</button><button>顔</button><button>指先</button></nav>
+<div class="zoom"><button id="less" aria-label="縮小" title="縮小"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button id="home" aria-label="視点をリセット" title="視点をリセット"><svg viewBox="0 0 24 24"><path d="M3.8 10a8.3 8.3 0 1 1 .5 6.1M3 4.5V10h5.5"/></svg></button><button id="more" aria-label="拡大" title="拡大"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div></footer>
+<div role="status" id="notice">モデルを読み込んでいます…</div>
+<script src="../../read.js"></script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const canvas=$('view'), statusEl=$('notice')
+const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,depth:true,powerPreference:'high-performance',premultipliedAlpha:false})
+const vert=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec2 tex;
+layout(location=3) in vec4 tangent;
+layout(location=4) in float ao;
+layout(location=5) in vec4 joint;
+layout(location=6) in vec4 weight;
+uniform mat4 bones[39];
+uniform vec3 focus;
+uniform int mode;
+out vec2 world;
+uniform mat3 rotation;
+uniform vec2 scale,pan;
+uniform vec3 offset;
+uniform float y0;
+out vec3 N,T,P;
+out vec2 uv,skinDelay;
+out float hand,occ,height;
+void main(){
+ mat4 skin=weight.x*bones[int(joint.x)]+weight.y*bones[int(joint.y)]+weight.z*bones[int(joint.z)]+weight.w*bones[int(joint.w)];
+ vec3 point=((skin*vec4(pos,1.)).xyz+offset)*1000.;
+ if(mode!=2)point*=0.936256468;
+ world=point.xz;
+ P=rotation*(point-focus-vec3(0.,y0,0.));
+ N=rotation*transpose(inverse(mat3(skin)))*normal;
+ T=rotation*mat3(skin)*tangent.xyz;
+ hand=tangent.w;
+ uv=tex;occ=ao;height=point.y;
+ // A smooth, body-anchored response field follows the skin across UV seams.
+ vec3 q=pos*1000.;
+ float d=sin(dot(q,vec3(.52,.38,.18))+.83*sin(.53*q.z));
+ float k=sin(dot(q,vec3(-.36,.55,.61))+.76*sin(.49*q.x));
+ skinDelay=vec2(.24*d+.16*k+.32*clamp(q.z/18.,-1.,1.),
+                .35*k-.22*d+.18*sin(.8*q.z+.36*q.y));
+ float w=1.-P.z/115.;
+ gl_Position=mode==6?vec4(world/62.,point.y/32.-.95,1.):vec4(P.xy*scale+pan*w,-P.z*.0088,w);
+}`
+const frag=`#version 300 es
+precision highp float;
+in vec3 N,T,P;
+in vec2 world;
+uniform float road;
+in vec2 uv,skinDelay;
+in float hand,occ,height;
+out vec4 result;
+uniform sampler2D base,rough,bump,film;
+uniform sampler2D cloud,stone,stoneCloud,greyLid,brown,brownCloud,brownLid;
+uniform vec3 skinTone;
+uniform vec3 pigment;
+uniform bool monochrome;
+uniform vec4 finish;
+uniform float coatWeight;
+uniform highp int mode;
+uniform float elev;
+float seed(vec2 p){
+    vec3 p3=fract(vec3(mod(p,vec2(1024.)),mod(p.x,1024.))*.1031);
+    p3+=dot(p3,p3.yzx+33.33);
+    return fract((p3.x+p3.y)*p3.z);
+}
+float sediment(vec2 p){
+    vec2 r=floor(p);float a=seed(r);
+    vec2 c=.14+.72*vec2(seed(r+12.3),seed(r+3.47));
+    vec2 k=(fract(p)-c)*vec2(1.37,1.);
+    return (1.-smoothstep(.009,.026+.053*a,length(k)))*smoothstep(.58,.89,a);
+}
+vec3 soft(vec2 p,float l){
+    float r=exp2(l)*.00045;
+    vec2 e=vec2(.881,.475)*r,o=vec2(-.475,.881)*r;
+    return (textureLod(base,p+e,l).xyz+textureLod(base,p-e,l).xyz+textureLod(base,p-o,l).xyz+textureLod(base,p+o,l).xyz)*.25;
+}
+float sat(float x){return clamp(x,0.,1.);}
+float spot(vec3 R,vec3 L,float w){float d=1.-max(0.,dot(R,normalize(L)));return exp(-d/w);}
+float card(vec3 dir,vec3 centre,vec2 size,float roughness){
+ vec3 A=normalize(centre),B=normalize(cross(vec3(0.,1.,0.),A)),C=cross(A,B);
+ vec2 q=abs(vec2(dot(dir,B),dot(dir,C)))-size;
+ float k=max(q.x,q.y);
+ return (1.-smoothstep(-roughness,roughness,k))*smoothstep(.6,.9,dot(dir,A));
+}
+void main(){
+ if(mode==6){
+    result=vec4(exp(-max(0.,height)*vec3(4.1,.53,.069)),1.);return;
+ }
+ if(mode==2){
+    vec2 u=world/124.+.5;
+    vec2 p=world+vec2(0.,road);
+    float sh=.40*soft(u,.67).x+.25*soft(u,2.47).y+.26*soft(u,4.56).z+.33*soft(u,5.66).z;
+    float marks=(sediment(p*.5)*.121+sediment(p*2.)*.067)*smoothstep(.025,.32,sin(elev));
+    float mask=1.-smoothstep(24.,59.,length(P));
+    float alpha=(sh*.603+marks)*smoothstep(.025,.215,sin(elev))*mask;
+    result=vec4(.078,.057,.043,alpha);return;
+ }
+ vec4 albedo=texture(base,uv);
+ if(mode==0||mode==3){
+    vec2 p=clamp(vec2(skinTone.x+skinTone.y,skinTone.z),0.,1.);
+    vec2 response=p+p*(1.-p)*skinDelay;
+    float hue=clamp(skinTone.y/max(p.x,1.e-7),0.,1.);
+    hue+=hue*(1.-hue)*skinDelay.x;
+    if(mode==3){
+       vec3 lid=mix(texture(greyLid,uv).rgb,texture(brownLid,uv).rgb,hue);
+       albedo.rgb=mix(albedo.rgb,lid,response.x);
+    }else{
+       vec3 leaf=albedo.rgb;
+       if(p.y>0.)leaf=mix(leaf,texture(cloud,uv).rgb,response.y);
+       if(p.x>0.){
+           vec3 mineral=texture(stone,uv).rgb;
+           if(p.y>0.)mineral=mix(mineral,texture(stoneCloud,uv).rgb,response.y);
+           if(skinTone.y>0.){
+               vec3 bark=texture(brown,uv).rgb;
+               if(p.y>0.)bark=mix(bark,texture(brownCloud,uv).rgb,response.y);
+               mineral=mix(mineral,bark,hue);
+           }
+           leaf=mix(leaf,mineral,response.x);
+       }
+       albedo.rgb=leaf;
+    }
+ }
+ vec3 col=pow(albedo.rgb,vec3(2.2)), n=normalize(N), t=normalize(T);
+ float r=.117,ambient=1.-.83*occ;
+ vec3 water=n;
+ vec2 wet=vec2(0.);
+ if(mode==4){wet=vec2(.54,.13);r=.23;ambient=.83; if(uv.y<.48){wet=vec2(.03,.32);r=.42;ambient=.42-.55*uv.y;}}
+ if(mode==5){r=.36;ambient=.84;}
+ if(mode==3){wet=vec2(.83*coatWeight,.132);r=.46-.267*coatWeight;}
+ if(mode==0){
+    vec3 m=texture(bump,uv).xyz*2.-1.;
+    vec3 offset=t*m.x+hand*cross(n,t)*m.y;
+    water=normalize(n*mix(1.,m.z,finish.z)+offset*finish.z);
+    n=normalize(n*mix(1.,m.z,finish.x)+offset*finish.x);
+    wet=texture(film,uv).rg*vec2(coatWeight,finish.w);
+    col*=pigment;
+    r=clamp(texture(rough,uv).g*finish.y,.085,.46);
+ }
+ if(monochrome){col=vec3(.398,.365,.296);r=.48;wet=vec2(.0);}
+ vec3 eye=normalize(vec3(0.,0.,115.)-P), R=reflect(-eye,n);
+ vec3 key=normalize(vec3(-.62,.83,.72)), fill=normalize(vec3(.82,.36,.63)), rim=normalize(vec3(.66,.84,-.84));
+ float back=sat(-sin(elev)*3.);
+ float under=mix(.62+.38*smoothstep(-.5,4.,height),1.,back);
+ vec3 light=vec3(.409,.405,.403)+max(dot(n,key),0.)*vec3(.69,.685,.66)+max(dot(n,fill),0.)*vec3(.35,.357,.38)+max(dot(n,rim),0.)*vec3(.38,.416,.441);
+ vec3 diff=col*light*(ambient*under);
+ float fr=.041+.63*pow(1.-sat(dot(n,eye)),4.);
+ float glint=0.;
+ if(mode==1&&!monochrome){
+    glint=card(R,vec3(-.42,.56,.91),vec2(.24,.30),.061)*5.38+card(R,vec3(.76,.28,.57),vec2(.072,.19),.049)*2.75+.65*smoothstep(-.05,.1,R.y);
+ } else {
+    float u=r*r;
+    glint=.045+.105*smoothstep(-.1,.7,R.y)+.084*spot(R,key,.01+u*.46)/(.009+u)+.039*spot(R,fill,.008+u*.34)/(.011+u);
+    glint+=.121*spot(R,rim,.008+u*.47)/(.019+u)+.047*spot(R,vec3(-.8,.59,-.89),.012+u*.24)/(.015+u);
+ }
+ vec3 shade=diff+vec3(.94,.976,1.)*glint*fr*ambient*under;
+ if(mode==0||mode==3||mode==4){
+    // A continuous surface film bridges the finest pores but follows larger bumps.
+    vec3 wr=reflect(-eye,water);
+    float blur=.054+4.9*wet.g*wet.g+min(.044,.11*length(fwidth(wr)));
+    float f=.037+.65*pow(1.-sat(dot(eye,water)),5.);
+    float shine=.05+.21*smoothstep(.0,.6,wr.y);
+    shine+=card(wr,key,vec2(.3,.128),blur)*7.3;
+    shine+=card(wr,vec3(.76,.33,.52),vec2(.076,.27),blur)*5.7;
+    shine+=card(wr,vec3(-.42,.57,-.73),vec2(.54,.092),blur)*6.7;
+    shine+=card(wr,vec3(.66,.84,-.84),vec2(.4,.08),blur)*6.2;
+    shine+=card(wr,vec3(-.98,.14,.12),vec2(.067,.289),blur)*3.9;
+    shine+=1.13*spot(wr,vec3(.12,.92,.05),.058);
+    float layer=clamp(f*wet.r,0.,.51);
+    shade=shade*(1.-layer)+vec3(.933,.97,1.)*(layer*shine*ambient*under);
+ }
+ shade=shade/(1.+max(0.,max(shade.b,max(shade.r,shade.g))-.57)*.78);
+ result=vec4(pow(shade,vec3(1./2.2)),1.);
+}`
+function compile(type,src){
+ const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh)
+ if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
+ return sh
+}
+const bytes=s=>{if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s)
+ const raw=atob(s),b=new Uint8Array(raw.length);for(let i=0;i<b.length;i++)b[i]=raw.charCodeAt(i);return b}
+const unit=0.936256468
+const state={id:1,local:0,travel:0,focus:[0,0,0],wide:1,rise:0}
+function preparePlayback(gl,pro,meta,access){
+ const skin=meta.skins[0],boneCount=skin.joints.length
+ const location=gl.getUniformLocation(pro,'bones[0]')
+ const ib=new Float32Array(access(skin.inverseBindMatrices).slice().buffer)
+ const matrices=new Float32Array(16*boneCount)
+ if(!meta.animations?.length){
+  for(let j=0;j<boneCount;j++)for(let d=0;d<4;d++)matrices[j*16+5*d]=1
+  gl.uniformMatrix4fv(location,false,matrices)
+  document.querySelector('.actions').hidden=true
+  document.querySelector('.player').hidden=true
+  return
+ }
+ const keys=['Idle','Walk','Jump','Feed'],clips=[]
+ for(const action of meta.animations){
+    const id=keys.indexOf(action.name)
+    if(id<0)continue
+    const tracks=Array.from({length:boneCount},()=>({}))
+    for(const ch of action.channels){
+       const track=tracks[skin.joints.indexOf(ch.target.node)]
+       track[ch.target.path]=new Float32Array(access(action.samplers[ch.sampler].output).slice().buffer)
+    }
+    const times=new Float32Array(access(action.samplers[0].input).slice().buffer)
+    clips[id]={tracks,duration:times[times.length-1],count:times.length,dist:action.extras.distance_mm*unit}
+ }
+ const clock=$('seconds'),bar=$('timeline'),toggle=$('toggle'),menu=[...document.querySelectorAll('.actions button')]
+ const order=[1,2,3,0].filter(k=>clips[k]),sum=order.reduce((a,k)=>a+clips[k].duration,0)
+ for(const b of menu)b.hidden=+b.dataset.id<0?order.length===1:!clips[+b.dataset.id]
+ let speed=1,choice=-1,total=sum,cursor=0,run=true,last=performance.now(),lastRender=-100,sliding=false,before=true,road=0
+ function apply(){
+    let local=cursor,id=choice,passed=road
+    if(choice<0)for(const k of order){
+        id=k
+        if(local<clips[k].duration||k===order[order.length-1])break
+        local-=clips[k].duration;passed+=clips[k].dist
+    }
+    let {duration,count,tracks}=clips[id]
+    const frame=Math.max(0,Math.min(1,local/duration))*(count-1)
+    const k=Math.min(count-2,Math.floor(frame)),l=frame-k,u=1-l
+    for(let j=0;j<boneCount;j++){
+       const {translation:t,rotation:q,scale:s}=tracks[j]
+       const i=k*4,b=k*3
+       let x=q?u*q[i]+l*q[i+4]:0,y=q?u*q[i+1]+l*q[i+5]:0,z=q?u*q[i+2]+l*q[i+6]:0,w=q?u*q[i+3]+l*q[i+7]:1
+       const d=1/Math.hypot(x,y,z,w);x*=d;y*=d;z*=d;w*=d
+       const sx=s?u*s[b]+l*s[b+3]:1,sy=s?u*s[b+1]+l*s[b+4]:1,sz=s?u*s[b+2]+l*s[b+5]:1
+       const m=matrices,o=j*16
+       m[o]=(1-2*(y*y+z*z))*sx
+       m[o+1]=2*(x*y+w*z)*sx
+       m[o+2]=2*(x*z-w*y)*sx
+       m[o+4]=2*(x*y-w*z)*sy
+       m[o+5]=(1-2*(x*x+z*z))*sy
+       m[o+6]=2*(y*z+w*x)*sy
+       m[o+8]=2*(x*z+w*y)*sz
+       m[o+9]=2*(y*z-w*x)*sz
+       m[o+10]=(1-2*(x*x+y*y))*sz
+       for(let r=0;r<3;r++){
+          m[o+12+r]=u*t[b+r]+l*t[b+3+r]+m[o+r]*ib[o+12]+m[o+r+4]*ib[o+13]+m[o+r+8]*ib[o+14]
+       }
+       m[o+15]=1
+    }
+    // The tracking camera moves along the same path as the root. The ground stays in world space.
+    const smooth=(a,b)=>{let x=Math.min(1,Math.max(0,(local-a)/(b-a)));return x*x*(3-2*x)}
+    let travel=unit*1000*matrices[14]
+    matrices[14]=0
+    const point=(j,x,y,z)=>{
+       let m=matrices,i=j*16
+       return [0,1,2].map(l=>m[i+l]*x+m[i+4+l]*y+m[i+8+l]*z+1000*unit*m[i+12+l])
+    }
+    state.cheek=point(1,2.44,11.64,10.13)
+    state.disc=point(16,9.40,.78,9.56)
+    const air=id===2?smooth(.04,.63)*(1-smooth(1.18,1.92)):0
+    const feed=id===3?smooth(0,.31)*(1-smooth(1.65,2.58)):0
+    const pace=id===1?smooth(0,.37)*(1-smooth(3,3.4)):0
+    const shift=id===2?(smooth(.17,.47)*3.3-19.3*smooth(.56,.797)+16*smooth(.87,1.24)):0
+    state.id=id;state.local=local;state.travel=travel+passed
+    state.focus=[0,0,shift+feed*11.9+pace*(3.4-.257*travel)]
+    state.wide=1+1.12*air+.54*feed+.17*pace
+    state.rise=air*12.6+feed*1.2
+    gl.uniformMatrix4fv(location,false,matrices)
+    bar.value=cursor
+    clock.textContent=cursor.toFixed(1)+' s'
+    for(const btn of menu)btn.classList.toggle('current',choice===-1&&+btn.dataset.id===id)
+ }
+ let raf=0, lastTint=0
+ function schedule(){
+    if(!raf&&!document.hidden&&(run||colorActive()))raf=requestAnimationFrame(next)
+ }
+ wakeColors=()=>{lastTint=performance.now();schedule()}
+ function next(now){
+    raf=0
+    if(document.hidden||(!run&&!colorActive()))return
+    if(now-lastRender>=1000/60-1.5){
+        if(colorActive())advanceColor(Math.min(70,Math.max(0,now-lastTint)))
+        lastTint=now
+        if(run){
+            cursor+=Math.min(150,Math.max(0,now-last))*.001*speed
+            if(cursor>=total){
+                cursor%=total;road+=choice<0?order.reduce((d,k)=>d+clips[k].dist,0):clips[choice].dist
+                road%=512
+            }
+            last=now;apply()
+        }
+        lastRender=now;draw()
+    }
+    schedule()
+ }
+ function play(val){
+    run=!!val;cancelAnimationFrame(raf);raf=0
+    toggle.setAttribute('aria-pressed',run?'true':'false')
+    toggle.title=run?'モーションを一時停止':'モーションを再生'
+    toggle.setAttribute('aria-label',toggle.title)
+    last=lastTint=performance.now();schedule()
+ }
+ function choose(val){
+    choice=val;cursor=0;road=0
+    total=val<0?sum:clips[val].duration
+    bar.max=total
+    for(let btn of menu)btn.setAttribute('aria-pressed',+btn.dataset.id===val?'true':'false')
+    apply();draw();play(true)
+ }
+ for(let btn of menu)btn.onclick=()=>choose(+btn.dataset.id)
+ $('rate').onchange=e=>{speed=+e.target.value}
+ toggle.onclick=()=>play(!run)
+ bar.addEventListener('pointerdown',e=>{before=run;sliding=true;play(false);bar.setPointerCapture(e.pointerId)})
+ bar.addEventListener('lostpointercapture',()=>{if(sliding){sliding=false;play(before)}})
+ bar.addEventListener('input',()=>{if(!sliding)play(false);cursor=+bar.value;apply();draw()})
+ bar.addEventListener('keydown',e=>e.stopPropagation())
+ document.addEventListener('visibilitychange',()=>play(run))
+ window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!['BUTTON','INPUT','SELECT'].includes(e.target.tagName)){e.preventDefault();play(!run)}})
+ choose(0)
+}
+async function load(){
+ if(!gl)throw Error('WebGL2')
+ const pro=gl.createProgram()
+ gl.attachShader(pro,compile(gl.VERTEX_SHADER,vert));gl.attachShader(pro,compile(gl.FRAGMENT_SHADER,frag))
+ gl.linkProgram(pro)
+ if(!gl.getProgramParameter(pro,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pro))
+ gl.useProgram(pro)
+ const un=k=>gl.getUniformLocation(pro,k)
+ gl.uniform1i(un('base'),0);gl.uniform1i(un('rough'),1);gl.uniform1i(un('bump'),2);gl.uniform1i(un('film'),3)
+ const {meta,view,access}=await openAnimal(["japan-tree-frog.0.bin", "japan-tree-frog.1.bin"])
+ const ext=gl.getExtension('EXT_texture_filter_anisotropic')
+ const compact=gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096||matchMedia('(pointer:coarse)').matches||innerWidth<720||navigator.deviceMemory<=4
+ async function texture(blob,num){
+   const downsize=compact&&[2,3,4,5,9,10,11,13,14].includes(num)
+   let im=await createImageBitmap(blob,{colorSpaceConversion:'none',...(downsize?{resizeWidth:2048,resizeHeight:2048,resizeQuality:'high'}:{})})
+   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t)
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);im.close()
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+   if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+   gl.generateMipmap(gl.TEXTURE_2D);return t
+ }
+ const textures=[]
+ for(const [i,im] of meta.images.entries()){
+   textures.push(await texture(new Blob([view(im.bufferView)],{type:im.mimeType}),i))
+ }
+  function buf(target,data){const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW)}
+ function attr(i,n,data,byte=false){
+    buf(gl.ARRAY_BUFFER,data);gl.enableVertexAttribArray(i)
+    gl.vertexAttribPointer(i,n,byte?gl.UNSIGNED_BYTE:gl.FLOAT,byte,0,0)
+ }
+ const parts=[]
+ for(const node of meta.nodes){
+    if(node.mesh===undefined)continue
+    const p=meta.meshes[node.mesh].primitives[0],a=p.attributes,vao=gl.createVertexArray();gl.bindVertexArray(vao)
+    attr(0,3,access(a.POSITION));attr(1,3,access(a.NORMAL));attr(2,2,access(a.TEXCOORD_0));attr(3,4,access(a.TANGENT))
+    const m=meta.materials[p.material],skin=!!m.normalTexture
+    buf(gl.ARRAY_BUFFER,access(a.JOINTS_0));gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,4,gl.UNSIGNED_BYTE,false,0,0)
+    attr(6,4,access(a.WEIGHTS_0))
+    if(skin)attr(4,1,view(meta.otherImages[0]),true)
+    const ia=meta.accessors[p.indices]
+    buf(gl.ELEMENT_ARRAY_BUFFER,access(p.indices))
+    const color=textures[m.pbrMetallicRoughness.baseColorTexture.index]
+    parts.push({vao,color,offset:node.translation||[0,0,0],mode:skin?0:p.material>=3?Math.min(5,p.material):1,count:ia.count,type:ia.componentType})
+ }
+ const skinMat=meta.materials.find(m=>m.normalTexture)
+ const coat=skinMat.extensions.KHR_materials_clearcoat
+ gl.uniform4f(un('finish'),skinMat.normalTexture.scale,skinMat.pbrMetallicRoughness.roughnessFactor,coat.clearcoatNormalTexture.scale,coat.clearcoatRoughnessFactor)
+ gl.uniform3fv(un('pigment'),skinMat.pbrMetallicRoughness.baseColorFactor.slice(0,3))
+ gl.uniform1f(un('coatWeight'),coat.clearcoatFactor)
+ const sceneMatrix=un('focus'),road=un('road')
+ const shadowSize=1024,shadow=gl.createTexture(),cast=gl.createFramebuffer(),depth=gl.createRenderbuffer()
+ gl.bindTexture(gl.TEXTURE_2D,shadow)
+ gl.texStorage2D(gl.TEXTURE_2D,11,gl.RGBA8,shadowSize,shadowSize)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+ gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,shadowSize,shadowSize)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,cast)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,shadow,0)
+ gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth)
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Ground')
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ const ground=gl.createVertexArray()
+ gl.bindVertexArray(ground)
+ gl.vertexAttrib4f(5,0,0,0,0);gl.vertexAttrib4f(6,1,0,0,0)
+ attr(0,3,new Float32Array([-.078,-.00002,-.078,.078,-.00002,-.078,.078,-.00002,.078,-.078,-.00002,.078]))
+ attr(2,2,new Float32Array([0,0,1,0,1,1,0,1]))
+ buf(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array([0,2,1,0,3,2]))
+ parts.unshift({vao:ground,offset:[0,0,0],color:shadow,mode:2,count:6,type:gl.UNSIGNED_SHORT})
+ gl.bindVertexArray(null)
+ gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE)
+ const toneUniform=un('skinTone')
+ for(const [i,name] of ['cloud','stone','stoneCloud','greyLid','brown','brownCloud','brownLid'].entries()){
+    gl.activeTexture(gl.TEXTURE0+i+4)
+    gl.bindTexture(gl.TEXTURE_2D,textures[9+i]);gl.uniform1i(un(name),i+4)
+ }
+ gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,textures[coat.clearcoatTexture.index])
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,textures[4])
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,textures[2])
+ gl.activeTexture(gl.TEXTURE0)
+ const rn=un('rotation'),pn=un('pan'),sc=un('scale'),of=un('offset'),mn=un('mode'),elev=un('elev'),cy=un('y0')
+ ready=true
+ statusEl.hidden=true
+ draw=()=>{
+    const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2,2400/Math.max(w,h))
+    if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+       canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);gl.viewport(0,0,canvas.width,canvas.height)
+    }
+    const c=Math.cos(a),s=Math.sin(a),f=Math.cos(b),g=Math.sin(b)
+    gl.uniformMatrix3fv(rn,false,new Float32Array([c,-s*g,s*f,0,f,g,-s,-c*g,c*f]))
+    const compactTop=w<420?172:w<520?134:w<=670?98:83
+    let usable=h-(h<=565?compactTop+46:w<=570?358:w<=760?251:198)
+    let k=z/1.000000/state.wide*Math.min((w-24)/(w<=670?40:43.1),Math.max(140,usable)/(25.5+17.25*Math.abs(g)))
+    gl.uniform2f(sc,2*k/w,2*k/h)
+    const near=closeFace+closeToe, kClose=Math.min((w-15)/23,Math.max(136,usable)/16.8)
+    const f0=state.focus.map((t,j)=>t*(1-near)+(state.cheek?.[j]||0)*closeFace+(state.disc?.[j]||0)*closeToe)
+    k=k*(1-near)+z*kClose*(closeFace+1.28*closeToe)
+    gl.uniform2f(sc,2*k/w,2*k/h)
+    gl.uniform3fv(toneUniform,skinXY)
+    gl.uniform1i(un('monochrome'),clay?1:0)
+    gl.uniform1f(cy,(6.48+1.5*Math.abs(g)+state.rise)*(1-near))
+    gl.uniform3fv(sceneMatrix,f0)
+    gl.uniform1f(road,state.travel)
+    const framing=h<=565?(54-compactTop)/h:w<=570?-.082:w<=760?.025:-.066-.018*Math.abs(g)
+    gl.uniform2f(pn,dx,dy+framing)
+    gl.uniform1f(elev,b)
+    if(b>.02){
+       gl.bindTexture(gl.TEXTURE_2D,textures[0]);gl.bindFramebuffer(gl.FRAMEBUFFER,cast)
+       gl.viewport(0,0,shadowSize,shadowSize)
+       gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+       gl.disable(gl.CULL_FACE);gl.uniform1i(mn,6);gl.uniform3f(of,0,0,0)
+       for(const p of parts){
+          if(p.mode===2)continue
+          gl.bindVertexArray(p.vao);gl.drawElements(gl.TRIANGLES,p.count,p.type,0)
+       }
+       gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.CULL_FACE)
+       gl.bindTexture(gl.TEXTURE_2D,shadow);gl.generateMipmap(gl.TEXTURE_2D)
+       gl.viewport(0,0,canvas.width,canvas.height)
+    }
+    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    for(const p of parts){
+       if(p.mode===2&&b<=.02)continue
+       if(p.mode>=4)gl.disable(gl.CULL_FACE)
+       gl.uniform1i(mn,p.mode);gl.uniform3fv(of,p.offset)
+       gl.bindVertexArray(p.vao);gl.bindTexture(gl.TEXTURE_2D,p.color)
+       gl.drawElements(gl.TRIANGLES,p.count,p.type,0)
+       if(p.mode>=4)gl.enable(gl.CULL_FACE)
+    }
+ }
+ preparePlayback(gl,pro,meta,access)
+ draw()
+}
+let closeFace=0,closeToe=0,clay=false
+let a=.802851,b=.261799,z=1,dx=0,dy=0,spin=false,ready=false,draw=()=>{},anim=0
+const views=[[46,15],[0,10],[90,8],[180,7],[180,90],[0,-90],[53,14],[46,47]],nav=[...document.querySelectorAll('nav button')]
+function select(i){nav.forEach((p,j)=>p.setAttribute('aria-pressed',j===i?'true':'false'))}
+function stop(){cancelAnimationFrame(anim);spin=false;$('spin').setAttribute('aria-pressed','false')}
+const limit=(x,l,r)=>Math.max(l,Math.min(x,r))
+function aim(index){
+ stop();select(index)
+ let [ta,tb]=views[index].map(t=>t*Math.PI/180)
+ let rot=ta-a;rot=Math.atan2(Math.sin(rot),Math.cos(rot))
+ const ia=a,ib=b,iz=z,ix=dx,iy=dy,iFace=closeFace,iToe=closeToe,t0=performance.now()
+ function move(t){
+   let k=limit((t-t0)/470,0,1);k=k*k*(3-2*k)
+   closeFace=iFace*(1-k)+(index===6?k:0);closeToe=iToe*(1-k)+(index===7?k:0)
+   a=ia+rot*k;b=ib+(tb-ib)*k;z=iz+(1-iz)*k;dx=ix*(1-k);dy=iy*(1-k);draw()
+   if(k<1)anim=requestAnimationFrame(move)
+ }
+ anim=requestAnimationFrame(move)
+}
+nav.forEach((button,j)=>button.onclick=()=>aim(j))
+$('home').onclick=()=>aim(0)
+$('spin').onclick=()=>{
+ if(spin)return stop()
+ stop();select(-1);spin=true;$('spin').setAttribute('aria-pressed','true')
+ let base=performance.now()
+ function frame(t){if(!spin)return;a+=.00032*limit(t-base,0,70);base=t;draw();anim=requestAnimationFrame(frame)}
+ anim=requestAnimationFrame(frame)
+}
+const tones=Array.from(document.querySelectorAll('[data-tone]'))
+const autoButton=$('autoTone'), tint=new Float32Array([1,0,0,0,0,0])
+// Gray + brown are barycentric proportions, with green as the remainder.
+// A separate mask modulates the same cloud pattern across all three base hues.
+const skinXY=[0,0,0], tangentXY=[0,0,0], path=[0,1,3,5,4,2]
+const phaseMs=18400/path.length, touchMs=2300
+let toneIndex=0, ramp=null, autoOn=false, hold=false, wakeColors=()=>{}
+function highlightTones(){
+    autoButton.setAttribute('aria-pressed',String(autoOn&&!clay))
+    autoButton.title=autoOn&&!clay?'自動変色を今の色で止める':'自動変色を始める'
+    for(const b of tones)b.setAttribute('aria-pressed',String(!clay&&!autoOn&&!hold&&+b.dataset.tone===toneIndex))
+}
+function paintLevels(){
+    const [g,b,s]=skinXY,leaf=Math.max(0,1-g-b)
+    tint.set([leaf*(1-s),leaf*s,g*(1-s),g*s,b*(1-s),b*s])
+    for(let i=0;i<tones.length;i++)tones[i].style.setProperty('--level',autoOn&&!clay?tint[i].toFixed(3):'0')
+}
+function beginColor(i,ms){
+    const to=[+(i===2||i===3),+(i===4||i===5),i&1], start=skinXY.slice()
+    // Retain the velocity of an interrupted fade. A bounded control point
+    // keeps every pigment inside its gamut even during rapid reversals.
+    const control=start.map((v,k)=>limit(v+tangentXY[k]*ms/3,0,1))
+    if(control[0]+control[1]>1){
+        control[0]/=control[0]+control[1];control[1]=1-control[0]
+    }
+    toneIndex=i
+    ramp={start,to,control,ms,time:0}
+}
+function nextColor(){beginColor(path[(path.indexOf(toneIndex)+1)%path.length],phaseMs)}
+function colorActive(){return !clay&&!hold&&ramp!==null}
+function advanceColor(dt){
+    while(colorActive()&&dt>0){
+        const r=ramp,delta=Math.min(dt,r.ms-r.time)
+        r.time+=delta;dt-=delta
+        const u=r.time/r.ms, w=1-u
+        for(let j=0;j<3;j++){
+            const a=r.start[j],b=r.control[j],c=r.to[j]
+            skinXY[j]=u===1?c:limit(a+(c-a)*u*u*(3-2*u)+3*(b-a)*w*w*u,0,1)
+            tangentXY[j]=3*((b-a)*w*w+2*(c-b)*u*w)/r.ms
+        }
+        if(skinXY[0]+skinXY[1]>1)skinXY[1]=1-skinXY[0]
+        if(r.time>=r.ms){
+            ramp=null
+            if(autoOn)nextColor()
+        }
+    }
+    paintLevels()
+}
+function showSkin(){
+    clay=false;$('clay').setAttribute('aria-pressed','false')
+    highlightTones();paintLevels();draw();wakeColors()
+}
+function setTone(i){
+    if(!autoOn&&!hold&&i===toneIndex&&!clay)return
+    autoOn=false;hold=false
+    beginColor(i,touchMs)
+    showSkin()
+}
+for(const b of tones)b.onclick=()=>setTone(Number(b.dataset.tone))
+autoButton.onclick=()=>{
+    if(autoOn&&!clay){
+        autoOn=false;hold=true
+    }else{
+        autoOn=true;hold=false
+        if(!ramp)nextColor()
+    }
+    showSkin()
+}
+$('clay').onclick=()=>{
+    clay=!clay;$('clay').setAttribute('aria-pressed',String(clay))
+    highlightTones();paintLevels();draw();wakeColors()
+}
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    autoOn=true;nextColor()
+}
+highlightTones();paintLevels()
+$('night').onclick=()=>$('night').setAttribute('aria-pressed',document.body.classList.toggle('night')?'true':'false')
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+if(!document.fullscreenEnabled)$('full').hidden=true
+function zoom(f,x=0,y=0){
+ let next=limit(z*f,.65,5),k=next/z
+ dx=limit(x+(dx-x)*k,-next*.8,next*.8);dy=limit(y+(dy-y)*k,-next*.8,next*.8);z=next;draw()
+}
+$('less').onclick=()=>zoom(.8)
+$('more').onclick=()=>zoom(1.25)
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-limit(e.deltaY,-250,250)*.0016),2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)}
+canvas.ondblclick=()=>aim(0)
+canvas.oncontextmenu=e=>e.preventDefault()
+const touches=new Map()
+function gesture(){
+ let [u,v]=touches.values()
+ return v?[(u[0]+v[0])*.5,(u[1]+v[1])*.5,Math.hypot(u[0]-v[0],u[1]-v[1])]:u
+}
+canvas.onpointerdown=e=>{stop();canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY])}
+canvas.onpointermove=e=>{
+ if(!touches.has(e.pointerId))return
+ const first=gesture()
+ touches.set(e.pointerId,[e.clientX,e.clientY])
+ const second=gesture(),x=second[0]-first[0],y=second[1]-first[1]
+ if(touches.size>1||e.shiftKey||e.buttons===2){
+    if(first[2]&&second[2])zoom(second[2]/first[2])
+    dx+=x*2/innerWidth;dy-=y*2/innerHeight
+ }else{
+    select(-1);a-=x*.008;b=limit(b+y*.008,-Math.PI/2,Math.PI/2)
+ }
+ draw()
+}
+canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>touches.delete(e.pointerId)
+addEventListener('keydown',e=>{
+ if(e.target.tagName==='SELECT')return
+ if(e.key==='Home'){aim(0);return}
+ if(e.key==='+'||e.key==='='){zoom(1.2);return}
+ if(e.key==='-'){zoom(1/1.2);return}
+ if(!e.key.startsWith('Arrow'))return
+ e.preventDefault();stop();select(-1)
+ a+=e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0
+ b=limit(b+(e.key==='ArrowUp'?.1:e.key==='ArrowDown'?-.1:0),-Math.PI/2,Math.PI/2)
+ draw()
+})
+addEventListener('resize',()=>draw())
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();statusEl.hidden=false;statusEl.textContent='描画が中断されました。ページを再読み込みしてください。'})
+load().catch(err=>{console.error(err);statusEl.hidden=false;statusEl.textContent='モデルを表示できませんでした。通信状態とWebGL 2の設定を確認してください。'})
+</script></body></html>
